@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Brand — LCA emerald (from banner) as luminous primary, LCA gold as accent */
+    --color-primary: oklch(80% 0.15 162);
+    --color-primary-hover: oklch(87% 0.13 162);
+    --color-primary-container: oklch(28% 0.06 165);
+    --color-accent: oklch(86% 0.14 88);
+    --color-accent-deep: oklch(72% 0.13 80);
+
+    /* Night canvas — tinted toward emerald, never pure black */
+    --color-bg: oklch(12.5% 0.016 168);
+    --color-bg-deep: oklch(9.5% 0.012 168);
+    --color-surface: oklch(16.5% 0.02 166);
+    --color-surface-2: oklch(20.5% 0.024 165);
+    --color-border: oklch(30% 0.03 165);
+    --color-border-soft: oklch(24% 0.024 165);
+
+    --color-text-primary: oklch(96.5% 0.012 95);
+    --color-text-secondary: oklch(80% 0.02 150);
+    --color-text-muted: oklch(66% 0.02 155);
+    --color-on-accent: oklch(18% 0.03 85);
+
+    --color-success: oklch(75% 0.15 150);
+    --color-warning: oklch(80% 0.15 80);
+    --color-error: oklch(68% 0.18 25);
+    --color-info: oklch(75% 0.1 220);
+
+    /* Glow tints */
+    --glow-gold: oklch(86% 0.14 88 / 0.55);
+    --glow-gold-soft: oklch(86% 0.14 88 / 0.22);
+    --glow-emerald: oklch(80% 0.15 162 / 0.45);
+    --glow-emerald-soft: oklch(80% 0.15 162 / 0.16);
+    --shadow-tint: oklch(8% 0.03 165 / 0.6);
+
+    /* shadcn HSL bridge (approximations of the tokens above) */
+    --background: 168 30% 6%;
+    --foreground: 48 40% 95%;
+    --card: 165 22% 9%;
+    --card-foreground: 48 40% 95%;
+    --popover: 165 24% 9%;
+    --popover-foreground: 48 40% 95%;
+    --primary: 158 60% 60%;
+    --primary-foreground: 165 40% 8%;
+    --secondary: 165 20% 14%;
+    --secondary-foreground: 48 40% 95%;
+    --muted: 165 18% 14%;
+    --muted-foreground: 150 10% 64%;
+    --accent: 46 80% 66%;
+    --accent-foreground: 45 50% 10%;
+    --destructive: 6 70% 58%;
+    --destructive-foreground: 48 40% 95%;
+    --border: 165 18% 20%;
+    --input: 165 18% 20%;
+    --ring: 158 60% 60%;
+    --radius: 0.75rem;
+  }
+
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: "Barlow", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+  html { overflow-x: clip; }
+  ::selection { background: oklch(86% 0.14 88 / 0.35); color: var(--color-text-primary); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 6px; }
+}
+
+@layer components {
+  /* Words glow softly when hovered or touched */
+  .glow-word {
+    transition: color 0.45s cubic-bezier(0.25,0.46,0.45,0.94), text-shadow 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .glow-word:hover, .glow-word.is-lit {
+    color: oklch(97% 0.06 92);
+    text-shadow: 0 0 6px var(--glow-gold), 0 0 18px var(--glow-gold-soft), 0 0 34px var(--glow-emerald-soft);
+  }
+  .glow-word.on-accent:hover, .glow-word.on-accent.is-lit { color: oklch(96% 0.09 92); }
+
+  .eyebrow {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .display {
+    font-family: "Barlow Condensed", sans-serif;
+    text-transform: uppercase; letter-spacing: 0.04em; line-height: 0.98; font-weight: 700;
+  }
+  .text-luminous {
+    color: var(--color-text-primary);
+    text-shadow: 0 0 24px var(--glow-emerald-soft), 0 0 2px oklch(97% 0.03 95 / 0.4);
+  }
+  .text-gold-glow {
+    color: var(--color-accent);
+    text-shadow: 0 0 18px var(--glow-gold-soft), 0 0 42px oklch(86% 0.14 88 / 0.12);
+  }
+
+  /* Ghost pill CTA (SpaceX) with luminous edge */
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    min-height: 48px; padding: 0.8rem 1.6rem; border-radius: 9999px;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 0.95rem;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--color-text-primary);
+    border: 1px solid oklch(86% 0.14 88 / 0.7);
+    background: oklch(86% 0.14 88 / 0.06);
+    box-shadow: 0 0 0 0 var(--glow-gold-soft), inset 0 0 18px oklch(86% 0.14 88 / 0.06);
+    transition: background 0.2s, box-shadow 0.3s, color 0.2s, transform 0.15s, border-color 0.2s;
+  }
+  .btn-ghost:hover { background: oklch(86% 0.14 88 / 0.14); box-shadow: 0 0 26px var(--glow-gold-soft), inset 0 0 22px oklch(86% 0.14 88 / 0.12); color: oklch(98% 0.05 92); }
+  .btn-ghost:active { transform: scale(0.97); }
+  .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-ghost.emerald { border-color: oklch(80% 0.15 162 / 0.7); background: oklch(80% 0.15 162 / 0.07); }
+  .btn-ghost.emerald:hover { background: oklch(80% 0.15 162 / 0.15); box-shadow: 0 0 26px var(--glow-emerald); }
+
+  .chip {
+    min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 9999px;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.85rem;
+    color: var(--color-text-secondary); border: 1px solid var(--color-border);
+    transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.3s;
+  }
+  .chip:hover { color: var(--color-text-primary); border-color: oklch(80% 0.15 162 / 0.6); }
+  .chip[data-active="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); box-shadow: 0 0 22px var(--glow-gold-soft); }
+
+  /* Card with pointer-following light */
+  .lumen-card {
+    position: relative; isolation: isolate;
+    background: linear-gradient(180deg, var(--color-surface) 0%, oklch(14.5% 0.018 166) 100%);
+    border: 1px solid var(--color-border-soft);
+    border-radius: 14px;
+  }
+  .lumen-card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; z-index: -1;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), oklch(86% 0.14 88 / 0.65), oklch(80% 0.15 162 / 0.25) 40%, transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0; transition: opacity 0.35s;
+  }
+  .lumen-card::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), oklch(80% 0.15 162 / 0.08), transparent 60%);
+    opacity: 0; transition: opacity 0.35s;
+  }
+  .lumen-card:hover::before, .lumen-card:hover::after, .lumen-card:focus-within::before { opacity: 1; }
+
+  .hairline { border-color: var(--color-border-soft); }
+  .geo-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='oklch(80%25 0.15 162 / 0.07)' stroke-width='1'%3E%3Cpath d='M40 6 L49 31 L74 40 L49 49 L40 74 L31 49 L6 40 L31 31 Z'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+@keyframes drift-a { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(6vw,4vh,0) scale(1.12); } }
+@keyframes drift-b { 0%,100% { transform: translate3d(0,0,0) scale(1.05); } 50% { transform: translate3d(-5vw,-6vh,0) scale(0.95); } }
+@keyframes twinkle { 0%,100% { opacity: 0.15; } 50% { opacity: 0.9; } }
+@keyframes shimmer { 0% { transform: translateX(-120%); } 60%,100% { transform: translateX(220%); } }
+@keyframes pulse-ring { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.9); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes kenburns { from { transform: scale(1.05) translate(0,0); } to { transform: scale(1.16) translate(-2%,-2%); } }
+@media (prefers-reduced-motion: reduce) { [class*="kenburns"] { animation: none !important; } }
