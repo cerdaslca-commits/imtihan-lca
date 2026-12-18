@@ -84,7 +84,7 @@ export default function Hero() {
                   <MapPin className="h-3.5 w-3.5 text-[var(--color-accent)]" /> Tempat
                 </dt>
                 <dd className="mt-1.5 font-display text-lg font-semibold uppercase tracking-[0.04em]">{a?.tempat ?? '—'}</dd>
-                <dd className="text-sm text-[var(--color-text-secondary)]">Desa Sangkanhurip, Katapang</dd>
+                <dd className="text-sm text-[var(--color-text-secondary)]">Padasuka, Cimahi Tengah</dd>
               </div>
             </dl>
           </div>
