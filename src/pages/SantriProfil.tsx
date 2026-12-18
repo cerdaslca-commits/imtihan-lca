@@ -1,10 +1,10 @@
-import { ArrowLeft, BookOpen, GraduationCap, MapPin, Trophy, User } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Gavel, GraduationCap, MapPin, Trophy, User } from 'lucide-react'
 import { fmt, useConfig, useLiveQuery, type Rekap, type SantriPublic } from '@/lib/api'
 import { Link } from '@/lib/router'
 import { LiveDot, Notice, Spinner, StatusBadge, panelCls } from '@/components/site/ui'
 import { Avatar } from '@/components/site/Reel'
 
-type Resp = { santri: SantriPublic; rekap: Partial<Rekap> & { status: 'belum' | 'proses' | 'final'; jumlahJuri: number; butuhJuri: number }; rank: number | null; totalDinilai: number; temanSeguru: { nomor: string; nama: string; kategori: string }[] }
+type Resp = { santri: SantriPublic; rekap: Partial<Rekap> & { status: 'belum' | 'proses' | 'final'; jumlahJuri: number; butuhJuri: number }; rank: number | null; totalDinilai: number; juri?: { nama: string; sudah: boolean }[]; temanSeguru: { nomor: string; nama: string; kategori: string }[] }
 
 export default function SantriProfil({ nomor }: { nomor: string }) {
   const { data, error, loading, online } = useLiveQuery<Resp>(`/api/santri/${nomor}`)
@@ -86,6 +86,27 @@ export default function SantriProfil({ nomor }: { nomor: string }) {
               <p className="mt-5 text-[var(--color-text-muted)]">{r.jumlahJuri ? 'Nilai akan tampil setelah papan nilai dibuka panitia.' : 'Belum diuji. Nilai muncul otomatis setelah juri menyimpan penilaian.'}</p>
             )}
           </div>
+          {(data.juri?.length ?? 0) > 0 && (
+            <div className={`${panelCls} p-6`}>
+              <p className="eyebrow flex items-center gap-2">
+                <Gavel className="h-3.5 w-3.5" /> Dewan juri
+              </p>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {data.juri!.map((j, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-soft)] px-4 py-2.5">
+                    <span className="font-medium text-[var(--color-text-primary)]">{j.nama}</span>
+                    {j.sudah ? (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-[var(--color-success)]">
+                        <Check className="h-3.5 w-3.5" /> Sudah menilai
+                      </span>
+                    ) : (
+                      <span className="whitespace-nowrap text-xs text-[var(--color-text-muted)]">Belum menilai</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {data.temanSeguru.length > 0 && (
             <div className={`${panelCls} p-6`}>
               <p className="eyebrow" style={{ color: 'var(--color-primary)' }}>

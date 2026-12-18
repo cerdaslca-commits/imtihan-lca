@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Medal, Search, Trophy } from 'lucide-react'
+import { Gavel, Medal, Search, Trophy } from 'lucide-react'
 import { fmt, useLiveQuery } from '@/lib/api'
 import { LiveDot, Notice, PageHeader, Spinner, StatusBadge, inputCls, panelCls } from '@/components/site/ui'
 
-type Row = { rank: number; nomor: string; nama: string; majelis: string; guru: string; foto: string; nilai: number; max: number; persen: number; predikat: string; tajwid: string | null; lulus: boolean; status: 'belum' | 'proses' | 'final'; juri: number; butuh: number }
+type Row = { rank: number; nomor: string; nama: string; majelis: string; guru: string; foto: string; nilai: number; max: number; persen: number; predikat: string; tajwid: string | null; lulus: boolean; status: 'belum' | 'proses' | 'final'; juri: number; butuh: number; juriNama?: string[] }
 type Resp = { tampil: boolean; kategori: { kode: string; nama: string; jenis: string; terdaftar: number; baris: Row[] }[] }
 
 const RANK_TONE = ['var(--color-accent)', 'oklch(85% 0.02 240)', 'oklch(72% 0.1 55)']
@@ -92,12 +92,13 @@ export default function Hasil({ embedded = false }: { embedded?: boolean }) {
 
             <div className={`${panelCls} mt-8 overflow-hidden`}>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left">
+                <table className="w-full min-w-[820px] text-left">
                   <thead>
                     <tr className="border-b border-[var(--color-border-soft)] text-xs uppercase tracking-[0.16em] text-[var(--color-text-muted)]">
                       <th className="px-4 py-3 font-medium">#</th>
                       <th className="px-4 py-3 font-medium">Peserta</th>
                       <th className="px-4 py-3 font-medium">Guru / majelis</th>
+                      <th className="px-4 py-3 font-medium">Juri</th>
                       <th className="px-4 py-3 text-right font-medium">Nilai</th>
                       <th className="px-4 py-3 font-medium">Predikat</th>
                       <th className="px-4 py-3 font-medium">Status</th>
@@ -117,6 +118,20 @@ export default function Hasil({ embedded = false }: { embedded?: boolean }) {
                           <td className="px-4 py-3 text-[var(--color-text-secondary)]">
                             {r.guru || '—'}
                             <span className="block text-xs text-[var(--color-text-muted)]">{r.majelis}</span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)]">
+                            {r.juriNama?.length ? (
+                              <ul className="grid gap-0.5">
+                                {r.juriNama.map((n, i) => (
+                                  <li key={i} className="flex items-center gap-1.5">
+                                    <Gavel className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+                                    {n}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right font-display text-xl font-bold tabular-nums text-[var(--color-accent)]">
                             {fmt(r.nilai)}

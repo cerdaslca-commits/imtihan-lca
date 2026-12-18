@@ -58,6 +58,22 @@ const jenisOf = (kode) => kategoriOf(kode)?.jenis || 'tahsin'
 const nilaiOf = (pid) => db().nilai.filter((n) => n.pesertaId === pid)
 const rekapPeserta = (p) => rekap(jenisOf(p.kategori), nilaiOf(p.id), db().settings)
 const guruNama = (p) => p.guruNama || db().guru.find((g) => g.id === p.guruId)?.nama || ''
+/** Nama juri yang sudah menyimpan nilai untuk peserta ini (urut waktu menilai). */
+function juriPenilai(p) {
+  const juriMap = new Map(db().juri.map((j) => [j.id, j]))
+  return nilaiOf(p.id)
+    .slice()
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map((n, i) => juriMap.get(n.juriId)?.nama || `Juri ${i + 1}`)
+}
+/** Juri yang menilai/bertugas untuk peserta: yang sudah menilai, lalu juri aktif kategori itu yang belum. */
+function juriPeserta(p) {
+  const d = db()
+  const sudah = new Set(nilaiOf(p.id).map((n) => n.juriId))
+  const penilai = juriPenilai(p).map((nama) => ({ nama, sudah: true }))
+  const bertugas = d.juri.filter((j) => j.aktif !== false && j.tampil !== false && !sudah.has(j.id) && (j.kategori || []).includes(p.kategori)).map((j) => ({ nama: j.nama, sudah: false }))
+  return [...penilai, ...bertugas]
+}
 
 function ranking(kode) {
   const rows = db()
@@ -274,6 +290,7 @@ app.get('/api/santri/:nomor', (req, res) => {
     rekap: tampil ? r : { status: r.status, jumlahJuri: r.jumlahJuri, butuhJuri: r.butuhJuri },
     rank: tampil ? rk.find((x) => x.p.id === p.id)?.rank ?? null : null,
     totalDinilai: rk.length,
+    juri: juriPeserta(p),
     temanSeguru: d.peserta.filter((x) => x.id !== p.id && guruNama(x) && guruNama(x) === guruNama(p)).slice(0, 12).map((x) => ({ nomor: x.nomor, nama: x.nama, kategori: x.kategori })),
   })
 })
@@ -288,7 +305,7 @@ app.get('/api/hasil', (_req, res) => {
       nama: k.nama,
       jenis: k.jenis,
       terdaftar: d.peserta.filter((p) => p.kategori === k.kode).length,
-      baris: ranking(k.kode).map(({ p, r, rank }) => ({ rank, nomor: p.nomor, nama: p.nama, majelis: p.majelis, guru: guruNama(p), foto: p.izinPublikasi !== false ? p.foto || '' : '', nilai: r.nilaiAkhir, max: r.max, persen: r.persen, predikat: r.predikat, tajwid: r.tajwidGrade, lulus: r.lulus, status: r.status, juri: r.jumlahJuri, butuh: r.butuhJuri })),
+      baris: ranking(k.kode).map(({ p, r, rank }) => ({ rank, nomor: p.nomor, nama: p.nama, majelis: p.majelis, guru: guruNama(p), foto: p.izinPublikasi !== false ? p.foto || '' : '', nilai: r.nilaiAkhir, max: r.max, persen: r.persen, predikat: r.predikat, tajwid: r.tajwidGrade, lulus: r.lulus, status: r.status, juri: r.jumlahJuri, butuh: r.butuhJuri, juriNama: juriPenilai(p) })),
     })),
   })
 })
@@ -427,7 +444,7 @@ app.get('/api/admin/data', admin, (_req, res) => {
   const juriMap = new Map(d.juri.map((j) => [j.id, j.nama]))
   res.json({
     settings: d.settings,
-    peserta: d.peserta.map((p) => ({ ...p, guruNama: guruNama(p), rekap: rekapPeserta(p) })),
+    peserta: d.peserta.map((p) => ({ ...p, guruNama: guruNama(p), rekap: rekapPeserta(p), juriNama: juriPenilai(p) })),
     juri: d.juri.map((j) => ({ ...j, dinilai: d.nilai.filter((n) => n.juriId === j.id).length })),
     panitia: d.panitia,
     guru: d.guru.map((g) => ({ ...g, santri: d.peserta.filter((p) => p.guruId === g.id || p.guruNama === g.nama).length })),
@@ -503,16 +520,38 @@ app.post('/api/admin/peserta', admin, (req, res) => {
 })
 
 app.put('/api/admin/peserta/:id', admin, (req, res) => {
-  const p = db().peserta.find((x) => x.id === req.params.id)
+  const d = db()
+  const p = d.peserta.find((x) => x.id === req.params.id)
   if (!p) return bad(res, 'Peserta tidak ditemukan.', 404)
   const b = req.body || {}
-  for (const k of ['nama', 'sekolah', 'majelis', 'kecamatan', 'materi', 'wali', 'alamat']) if (k in b) p[k] = clean(b[k], 120)
+  if ('nama' in b && clean(b.nama, 80).length < 3) return bad(res, 'Nama minimal 3 huruf.')
+  if ('hp' in b && b.hp && !/^08\d{8,11}$/.test(normHp(b.hp))) return bad(res, 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.')
+  if ('videoLink' in b && b.videoLink && !/^https?:\/\//.test(String(b.videoLink).trim())) return bad(res, 'Link video harus diawali http:// atau https://')
+  // Pindah kategori: nomor peserta ikut berganti. Hanya boleh bila belum ada nilai.
+  if ('kategori' in b && b.kategori && b.kategori !== p.kategori) {
+    const kat = kategoriOf(b.kategori)
+    if (!kat) return bad(res, 'Kategori tidak dikenal.')
+    if (nilaiOf(p.id).length) return bad(res, 'Peserta sudah dinilai juri. Hapus nilainya dulu di tab Penilaian sebelum memindah kategori.', 409)
+    const seq = d.peserta.filter((x) => x.kategori === kat.kode).reduce((m, x) => Math.max(m, Number(x.nomor.split('-')[1]) || 0), 0) + 1
+    p.kategori = kat.kode
+    p.nomor = `${kat.kode}-${String(seq).padStart(3, '0')}`
+  }
+  if ('nama' in b) p.nama = clean(b.nama, 80)
+  for (const k of ['sekolah', 'majelis', 'kecamatan', 'materi', 'wali', 'alamat']) if (k in b) p[k] = clean(b[k], k === 'alamat' ? 160 : 120)
+  if ('tglLahir' in b) p.tglLahir = /^\d{4}-\d{2}-\d{2}$/.test(b.tglLahir || '') ? b.tglLahir : ''
+  if ('videoLink' in b) p.videoLink = /^https?:\/\//.test(String(b.videoLink || '').trim()) ? clean(b.videoLink, 300) : ''
+  if ('videoViaWa' in b) p.videoViaWa = !!b.videoViaWa
   if ('guruId' in b) {
     const g = db().guru.find((x) => x.id === b.guruId)
     p.guruId = g?.id || ''
     if (g) p.guruNama = g.nama
   }
-  if ('guruNama' in b && !b.guruId) p.guruNama = clean(b.guruNama, 80)
+  if ('guruNama' in b && !b.guruId) {
+    p.guruNama = clean(b.guruNama, 80)
+    const g = d.guru.find((x) => x.nama.toLowerCase() === p.guruNama.toLowerCase())
+    p.guruId = g?.id || ''
+    if (g) p.guruNama = g.nama
+  }
   if ('hp' in b) p.hp = normHp(b.hp)
   if ('jk' in b) p.jk = b.jk === 'P' ? 'P' : 'L'
   for (const k of ['hadir', 'verifikasi', 'izinPublikasi']) if (k in b) p[k] = !!b[k]
@@ -734,13 +773,13 @@ app.delete('/api/admin/dokumen/:slot', admin, (req, res) => {
 app.get('/api/admin/ekspor.csv', admin, (_req, res) => {
   const d = db()
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const head = ['Nomor', 'Nama', 'JK', 'Kategori', 'Guru ngaji', 'Majelis', 'Sekolah', 'Kecamatan', 'WhatsApp', 'Link video', 'Verifikasi', 'Hadir', 'Jumlah juri', 'Nilai akhir', 'Maks', 'Persen', 'Predikat', 'Tajwid', 'Lulus', 'Peringkat']
+  const head = ['Nomor', 'Nama', 'JK', 'Kategori', 'Guru ngaji', 'Majelis', 'Sekolah', 'Kecamatan', 'WhatsApp', 'Link video', 'Verifikasi', 'Hadir', 'Jumlah juri', 'Juri', 'Nilai akhir', 'Maks', 'Persen', 'Predikat', 'Tajwid', 'Lulus', 'Peringkat']
   const lines = [head.map(esc).join(',')]
   for (const k of d.settings.kategori) {
     const rk = new Map(ranking(k.kode).map((x) => [x.p.id, x.rank]))
     for (const p of d.peserta.filter((x) => x.kategori === k.kode).sort((a, b) => a.nomor.localeCompare(b.nomor))) {
       const r = rekapPeserta(p)
-      lines.push([p.nomor, p.nama, p.jk, k.nama, guruNama(p), p.majelis, p.sekolah, p.kecamatan, p.hp, p.videoLink || (p.videoViaWa ? 'via WhatsApp' : ''), p.verifikasi ? 'Ya' : 'Belum', p.hadir ? 'Ya' : 'Tidak', r.jumlahJuri, r.jumlahJuri ? r.nilaiAkhir : '', r.max, r.jumlahJuri ? r.persen : '', r.predikat || '', r.tajwidGrade || '', r.lulus == null ? '' : r.lulus ? 'Ya' : 'Tidak', rk.get(p.id) || ''].map(esc).join(','))
+      lines.push([p.nomor, p.nama, p.jk, k.nama, guruNama(p), p.majelis, p.sekolah, p.kecamatan, p.hp, p.videoLink || (p.videoViaWa ? 'via WhatsApp' : ''), p.verifikasi ? 'Ya' : 'Belum', p.hadir ? 'Ya' : 'Tidak', r.jumlahJuri, juriPenilai(p).join(', '), r.jumlahJuri ? r.nilaiAkhir : '', r.max, r.jumlahJuri ? r.persen : '', r.predikat || '', r.tajwidGrade || '', r.lulus == null ? '' : r.lulus ? 'Ya' : 'Tidak', rk.get(p.id) || ''].map(esc).join(','))
     }
   }
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="rekap-imtihan-${d.settings.acara.edisi}.csv"` })

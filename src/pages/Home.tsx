@@ -67,7 +67,7 @@ export default function Home() {
 
       <section className="border-t border-[var(--color-border-soft)] py-16 md:py-20" aria-labelledby="penyelenggara-title">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8">
-          <SectionHead id="penyelenggara-title" eyebrow="Penyelenggara" title="Diselenggarakan Depdik LCA" lead="Departemen Pendidikan Lembaga Cerdas Al-Qur’an, dibantu Departemen Kiprah Muslimah, Komunitas Kaca Cermin, dan Komunitas Kaca Patri." align="split" />
+          <SectionHead id="penyelenggara-title" eyebrow="Penyelenggara" title="Diselenggarakan Depdik LCA" lead="Departemen Pendidikan Lembaga Cerdas Al-Qur’an, dibantu Departemen Kiprah Muslimah, Komunitas Kaca Cermin, Komunitas Kaca Patri, dan LCA Online." align="split" />
           <div className="mt-10">
             <Penyelenggara />
           </div>

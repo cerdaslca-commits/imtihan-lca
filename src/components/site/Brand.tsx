@@ -11,6 +11,7 @@ export const LOGO = {
   muslimah: { src: '/media/logo/muslimah-192.webp', src2: '/media/logo/muslimah-384.webp', nama: 'Departemen Kiprah Muslimah', singkat: 'Depkip' },
   kcc: { src: '/media/logo/kcc-192.webp', src2: '/media/logo/kcc-384.webp', nama: 'Komunitas Kaca Cermin', singkat: 'Kaca Cermin' },
   kcp: { src: '/media/logo/kcp-192.webp', src2: '/media/logo/kcp-384.webp', nama: 'Komunitas Kaca Patri', singkat: 'Kaca Patri' },
+  lcaonline: { src: '/media/logo/lca-online-192.webp', src2: '/media/logo/lca-online-384.webp', nama: 'Pembelajaran Al-Qur’an daring LCA', singkat: 'LCA Online' },
 } as const
 type LogoKey = keyof typeof LOGO
 
@@ -30,9 +31,9 @@ export function Logo({ k, className = 'h-12 w-12', glow = true }: { k: LogoKey; 
   )
 }
 
-const PEMBANTU: LogoKey[] = ['muslimah', 'kcc', 'kcp']
+const PEMBANTU: LogoKey[] = ['muslimah', 'kcc', 'kcp', 'lcaonline']
 
-/** Penyelenggara Imtihan: Depdik, dibantu Depkip, Kaca Cermin, dan Kaca Patri. */
+/** Penyelenggara Imtihan: Depdik, dibantu Depkip, Kaca Cermin, Kaca Patri, dan LCA Online. */
 export function Penyelenggara({ compact = false }: { compact?: boolean }) {
   if (compact)
     return (
@@ -72,7 +73,7 @@ export function Penyelenggara({ compact = false }: { compact?: boolean }) {
         <p className="eyebrow" style={{ color: 'var(--color-primary)' }}>
           Dibantu oleh
         </p>
-        <motion.ul variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <motion.ul variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           {PEMBANTU.map((k) => (
             <motion.li key={k} variants={cardReveal} className="lumen-card flex flex-col items-center p-5 text-center">
               <Logo k={k} className="h-24 w-24" />

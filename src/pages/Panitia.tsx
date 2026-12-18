@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { BadgeCheck, Camera, Check, Copy, Download, Eye, FileUp, KeyRound, Link2, Loader2, LogOut, MessageCircle, Plus, RefreshCw, Save, Search, Trash2, Upload, UserCheck, Users, Video } from 'lucide-react'
+import { BadgeCheck, Camera, Check, Copy, Download, Eye, FileUp, Gavel, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, UserCheck, Users, Video } from 'lucide-react'
 import { ERROR_TYPES, type NilaiLembar, type Rekap } from '@shared/scoring'
 import { api, absUrl, compressImage, fmt, initials, useLiveQuery, waLink, type JadwalItem, type Kategori, type PublicSettings } from '@/lib/api'
 import { LiveDot, Notice, Spinner, StatusBadge, inputCls, panelCls } from '@/components/site/ui'
 
-type Peserta = { id: string; nomor: string; token: string; nama: string; jk: string; kategori: string; sekolah: string; majelis: string; guruId: string; guruNama: string; kecamatan: string; hp: string; materi: string; videoLink: string; videoViaWa: boolean; verifikasi: boolean; foto: string; hadir: boolean; createdAt: string; rekap: Rekap }
+type Peserta = { id: string; nomor: string; token: string; nama: string; jk: string; kategori: string; sekolah: string; majelis: string; guruId: string; guruNama: string; kecamatan: string; hp: string; materi: string; videoLink: string; videoViaWa: boolean; verifikasi: boolean; foto: string; hadir: boolean; createdAt: string; rekap: Rekap; tglLahir?: string; wali?: string; alamat?: string; izinPublikasi?: boolean; juriNama?: string[] }
 type Juri = { id: string; token: string; nama: string; hp: string; bidang: string; bio: string; foto: string; tampil: boolean; kategori: string[]; aktif: boolean; dinilai: number; lastSeen?: string }
 type Anggota = { id: string; nama: string; jabatan: string; seksi: string; hp: string; tampil: boolean }
 type Guru = { id: string; nama: string; kantor: string; majelis: string; santri: number }
@@ -169,6 +169,7 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
   const [q, setQ] = useState('')
   const [f, setF] = useState('semua')
   const [adding, setAdding] = useState(false)
+  const [editId, setEditId] = useState<string | null>(null)
   const [form, setForm] = useState({ nama: '', jk: 'L', kategori: kat[0]?.kode ?? '', majelis: '', guruNama: '', sekolah: '', kecamatan: '', hp: '' })
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -263,7 +264,7 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
         </form>
       )}
       <div className={`${panelCls} overflow-x-auto`}>
-        <table className="w-full min-w-[1040px] text-left text-sm">
+        <table className="w-full min-w-[1180px] text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--color-border-soft)] text-xs uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
               <th className="px-3 py-3 font-medium">Nomor</th>
@@ -272,6 +273,7 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
               <th className="px-3 py-3 font-medium">WhatsApp</th>
               <th className="px-3 py-3 font-medium">Video & berkas</th>
               <th className="px-3 py-3 font-medium">Hadir</th>
+              <th className="px-3 py-3 font-medium">Juri</th>
               <th className="px-3 py-3 font-medium">Nilai</th>
               <th className="px-3 py-3 text-right font-medium">Aksi</th>
             </tr>
@@ -279,8 +281,10 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
           <tbody>
             {list.map((p) => {
               const link = absUrl(`/kartu/${p.token}`)
+              const editing = editId === p.id
               return (
-                <tr key={p.id} className="border-b border-[var(--color-border-soft)] last:border-0">
+                <Fragment key={p.id}>
+                <tr className={`border-b border-[var(--color-border-soft)] last:border-0 ${editing ? 'bg-[oklch(20.5%_0.024_165_/_0.5)]' : ''}`}>
                   <td className="px-3 py-2.5 font-display font-bold tracking-[0.05em] text-[var(--color-accent)]">{p.nomor}</td>
                   <td className="px-3 py-2.5">
                     <span className="flex items-center gap-2">
@@ -318,12 +322,29 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
                       {p.hadir ? 'Hadir' : 'Belum'}
                     </button>
                   </td>
+                  <td className="px-3 py-2.5 text-xs text-[var(--color-text-secondary)]">
+                    {p.juriNama?.length ? (
+                      <ul className="grid gap-0.5">
+                        {p.juriNama.map((n, i) => (
+                          <li key={i} className="flex items-center gap-1">
+                            <Gavel className="h-3 w-3 shrink-0 text-[var(--color-primary)]" />
+                            {n}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="text-[var(--color-text-muted)]">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2.5">
                     {p.rekap.jumlahJuri ? <span className="mr-2 font-display text-lg font-bold text-[var(--color-accent)]">{fmt(p.rekap.nilaiAkhir)}<span className="text-xs text-[var(--color-text-muted)]">/{p.rekap.max}</span></span> : null}
                     <StatusBadge status={p.rekap.status} juri={p.rekap.jumlahJuri} butuh={p.rekap.butuhJuri} />
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex justify-end gap-1.5">
+                      <Btn tone={editing ? 'gold' : 'base'} onClick={() => setEditId(editing ? null : p.id)} title="Edit data santri">
+                        <Pencil className="h-4 w-4" />
+                      </Btn>
                       <Btn onClick={() => copy(link, 'Link peserta tersalin')} title="Salin link peserta">
                         <Link2 className="h-4 w-4" />
                       </Btn>
@@ -344,6 +365,14 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
                     </div>
                   </td>
                 </tr>
+                {editing && (
+                  <tr className="border-b border-[var(--color-border-soft)]">
+                    <td colSpan={9} className="px-3 pb-4">
+                      <EditPeserta p={p} k={k} kat={kat} onDone={() => setEditId(null)} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               )
             })}
           </tbody>
@@ -351,6 +380,132 @@ function PesertaTab({ d, k, kat }: { d: Data; k: string; kat: Kategori[] }) {
         {list.length === 0 && <p className="p-8 text-center text-[var(--color-text-muted)]">Belum ada peserta. Bagikan link pendaftaran dari tab Ringkasan.</p>}
       </div>
     </div>
+  )
+}
+
+function EditPeserta({ p, k, kat, onDone }: { p: Peserta; k: string; kat: Kategori[]; onDone: () => void }) {
+  const [f, setF] = useState({
+    nama: p.nama,
+    jk: p.jk === 'P' ? 'P' : 'L',
+    tglLahir: p.tglLahir || '',
+    kategori: p.kategori,
+    majelis: p.majelis || '',
+    guruNama: p.guruNama || '',
+    sekolah: p.sekolah || '',
+    kecamatan: p.kecamatan || '',
+    hp: p.hp || '',
+    wali: p.wali || '',
+    alamat: p.alamat || '',
+    materi: p.materi || '',
+    videoLink: p.videoLink || '',
+    videoViaWa: !!p.videoViaWa,
+    izinPublikasi: p.izinPublikasi !== false,
+  })
+  const [foto, setFoto] = useState<string | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const shown = foto === undefined ? p.foto : foto
+  const sudahDinilai = p.rekap.jumlahJuri > 0
+  const set = (n: keyof typeof f, v: string | boolean) => setF((x) => ({ ...x, [n]: v }))
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const body = { ...f, ...(foto !== undefined ? { foto } : {}) }
+      const r = await api<Peserta>(`/api/admin/peserta/${p.id}`, { method: 'PUT', key: k, body: JSON.stringify(body) })
+      toast.success(r.nomor !== p.nomor ? `Disimpan. Nomor baru: ${r.nomor}` : `Data ${r.nama} disimpan`)
+      onDone()
+    } catch (x) {
+      toast.error((x as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const teks = [
+    ['nama', 'Nama lengkap'],
+    ['majelis', 'Majelis'],
+    ['guruNama', 'Guru ngaji'],
+    ['hp', 'WhatsApp'],
+    ['sekolah', 'Sekolah'],
+    ['kecamatan', 'Kecamatan'],
+    ['wali', 'Nama wali'],
+    ['materi', 'Materi / surat'],
+  ] as const
+  return (
+    <form onSubmit={save} className={`${panelCls} mt-1 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4`}>
+      <p className="eyebrow sm:col-span-2 lg:col-span-4">
+        Edit santri · {p.nomor}
+      </p>
+      {teks.map(([n, l]) => (
+        <label key={n} className="block text-sm">
+          <span className="mb-1 block text-[var(--color-text-secondary)]">{l}</span>
+          <input value={f[n]} onChange={(e) => set(n, e.target.value)} list={n === 'guruNama' ? 'dl-guru' : undefined} type={n === 'hp' ? 'tel' : 'text'} className={`${inputCls} h-11`} required={n === 'nama'} autoComplete="off" />
+        </label>
+      ))}
+      <label className="block text-sm">
+        <span className="mb-1 block text-[var(--color-text-secondary)]">Jenis kelamin</span>
+        <select value={f.jk} onChange={(e) => set('jk', e.target.value)} className={`${inputCls} h-11`}>
+          <option value="L">Laki-laki</option>
+          <option value="P">Perempuan</option>
+        </select>
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-[var(--color-text-secondary)]">Tanggal lahir</span>
+        <input type="date" value={f.tglLahir} onChange={(e) => set('tglLahir', e.target.value)} className={`${inputCls} h-11`} />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-[var(--color-text-secondary)]">Kategori</span>
+        <select value={f.kategori} onChange={(e) => set('kategori', e.target.value)} disabled={sudahDinilai} className={`${inputCls} h-11 disabled:opacity-60`}>
+          {kat.map((x) => (
+            <option key={x.kode} value={x.kode}>
+              {x.nama}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-[var(--color-text-muted)]">{sudahDinilai ? 'Sudah dinilai, kategori dikunci.' : f.kategori !== p.kategori ? 'Nomor peserta akan berganti.' : ''}</span>
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-[var(--color-text-secondary)]">Alamat</span>
+        <input value={f.alamat} onChange={(e) => set('alamat', e.target.value)} className={`${inputCls} h-11`} autoComplete="off" />
+      </label>
+      <label className="block text-sm sm:col-span-2">
+        <span className="mb-1 block text-[var(--color-text-secondary)]">Link video bacaan</span>
+        <input value={f.videoLink} onChange={(e) => set('videoLink', e.target.value)} type="url" placeholder="https://…" className={`${inputCls} h-11`} autoComplete="off" />
+      </label>
+      <div className="flex flex-col justify-end gap-2 text-sm text-[var(--color-text-secondary)] sm:col-span-2">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={f.videoViaWa} onChange={(e) => set('videoViaWa', e.target.checked)} className="h-5 w-5 accent-[oklch(86%_0.14_88)]" /> Video dikirim lewat WhatsApp
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={f.izinPublikasi} onChange={(e) => set('izinPublikasi', e.target.checked)} className="h-5 w-5 accent-[oklch(86%_0.14_88)]" /> Izinkan foto tampil di web
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm sm:col-span-2 lg:col-span-4">
+        {shown ? <img src={shown} alt="" className="h-14 w-14 rounded-full object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-full bg-[var(--color-surface-2)] text-xs">{initials(f.nama)}</span>}
+        <label className="cursor-pointer rounded-lg border border-[var(--color-border)] px-3 py-2">
+          <Camera className="mr-1 inline h-4 w-4" /> {shown ? 'Ganti foto' : 'Unggah foto'}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={async (e) => {
+              const fl = e.target.files?.[0]
+              if (fl) setFoto(await compressImage(fl, 720))
+            }}
+          />
+        </label>
+        {shown && (
+          <button type="button" className="text-[var(--color-error)]" onClick={() => setFoto(null)}>
+            Hapus foto
+          </button>
+        )}
+        <div className="ml-auto flex gap-2">
+          <Btn onClick={onDone}>Batal</Btn>
+          <Btn type="submit" tone="gold" disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Simpan perubahan
+          </Btn>
+        </div>
+      </div>
+    </form>
   )
 }
 
