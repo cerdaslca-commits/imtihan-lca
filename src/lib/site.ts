@@ -15,5 +15,5 @@ export function shareUrl() {
 }
 export const SHARE_TITLE = "Haflah Imtihan Ke-8 · Lembaga Cerdas Al-Qur'an"
 export const SHARE_TEXT =
-  "Haflah Imtihan Ke-8 Lembaga Cerdas Al-Qur'an\nAhad, 20 Desember 2026 · Kancab 2 LCA Katapang\n\"Generasi Al-Qur'an Milenial, Generasi Pilihan Handal\"\n\nPendaftaran, jadwal, dewan juri, dan nilai langsung:"
+  "Haflah Imtihan Ke-8 Lembaga Cerdas Al-Qur'an\nAhad, 20 Desember 2026 · Kancab LCA 3 Cimahi\n\"Generasi Al-Qur'an Milenial, Generasi Pilihan Handal\"\n\nPendaftaran, jadwal, dewan juri, dan nilai langsung:"
 export const DONASI_URL = '/donasi'

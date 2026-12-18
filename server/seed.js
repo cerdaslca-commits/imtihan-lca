@@ -8,9 +8,10 @@ export const ACARA = {
   hijriTeks: '',
   tanggalISO: '2026-12-20T07:00:00+07:00',
   jam: '07.00 – selesai',
-  tempat: 'Kantor Cabang 2 LCA Katapang',
-  alamat: 'Komp. Permata Sompok Asri Blok H-21, RT 04 RW 21, Desa Sangkanhurip, Kec. Katapang, Kab. Bandung',
-  tempat2: 'Masjid Jami Baiturrahman PSA (pembukaan & Imtihan Tahfizh)',
+  tempat: 'Kancab LCA 3 Cimahi',
+  alamat: 'Jl. Suka Indah Raya, Komp. Padasuka Indah VIII No. 45 Blok A33, Padasuka, Kec. Cimahi Tengah, Kota Cimahi, Jawa Barat 40526',
+  tempat2: '',
+  mapsUrl: 'https://share.google/359GuU8eMkizD32NJ',
   tema: "Generasi Al-Qur'an Milenial, Generasi Pilihan Handal",
   kontakNama: 'Teh Nurcil',
   kontakHp: '081290251205',
@@ -35,13 +36,13 @@ export const SYARAT = [
 export const BENEFIT = ['Sertifikat gratis untuk seluruh peserta.', 'Hadiah (free gift) untuk para juara.']
 
 export const TATA_TERTIB = [
-  'Registrasi ulang di teras Masjid Jami Baiturrahman PSA pukul 06.30–07.00. Seluruh peserta langsung ke masjid untuk mengisi kehadiran.',
+  'Registrasi ulang di Kancab LCA 3 Cimahi pukul 06.30–07.00 untuk mengisi kehadiran.',
   'Duduk tertib di tempat yang ditentukan: akhwat di kanan, ikhwan di kiri. Dilarang gaduh; boleh makan asal tidak mengotori tempat.',
   'Seluruh peserta wajib mengikuti pembukaan dan penutupan acara.',
   'Peserta hadir di ruang tunggu 15 menit sebelum giliran, lalu dipanggil sesuai nomor urut.',
-  'Peserta Tahfizh maju ke podium masjid; peserta Tahsin menuju Kancab 2 sesuai ruang kategori (usia sekolah / non sekolah).',
+  'Peserta menuju ruang ujian sesuai kategori (Tahsin usia sekolah / Tahsin non sekolah / Tahfizh) sesuai arahan panitia.',
   'Peserta yang tidak hadir setelah 3 kali dipanggil akan dipanggil di urutan terakhir; bila tetap tidak hadir dinyatakan gugur.',
-  'Peserta yang belum dipanggil tetap menunggu di masjid, dan kembali ke masjid setelah selesai ujian Tahsin.',
+  'Peserta yang belum dipanggil tetap menunggu di ruang tunggu, dan kembali ke ruang acara setelah selesai ujian.',
 ]
 
 export const KONTEN = {
@@ -60,19 +61,19 @@ export const KONTEN = {
 }
 
 export const JADWAL = [
-  { waktu: '06.30–07.00', acara: 'Registrasi peserta (pengondisian)', pj: 'Resepsionis', tempat: 'Masjid' },
-  { waktu: '07.00–07.10', acara: 'Pembukaan', pj: 'MC', tempat: 'Masjid' },
-  { waktu: '07.10–07.15', acara: 'Pembacaan ayat suci Al-Qur’an', pj: 'Qari', tempat: 'Masjid' },
-  { waktu: '07.15–07.35', acara: 'Sambutan: Ketua Panitia, Ketua Yayasan Al-Kalam, DKM, dan tokoh setempat', pj: 'MC', tempat: 'Masjid' },
-  { waktu: '07.35–07.40', acara: 'Door prize untuk peserta yang pertama hadir', pj: 'MC', tempat: 'Masjid' },
-  { waktu: '07.40–08.00', acara: 'Perkenalan santri (tayangan video)', pj: 'Operator/MC', tempat: 'Masjid' },
-  { waktu: '08.00–08.10', acara: 'Pengondisian peserta Imtihan', pj: 'MC & juri', tempat: 'Masjid' },
-  { waktu: '08.10–10.50', acara: 'Imtihan Tahsin (usia sekolah & non sekolah) dan Imtihan Tahfizh', pj: 'Dewan juri', tempat: 'Kancab 2 & Masjid' },
-  { waktu: '10.50–11.00', acara: 'Door prize: menjawab pertanyaan & testimoni', pj: 'MC', tempat: 'Masjid' },
-  { waktu: '11.00–11.30', acara: 'Pembagian hadiah juara 1–3 setiap kategori', pj: 'Pembina & Ketua Yayasan', tempat: 'Masjid' },
-  { waktu: '11.30–11.40', acara: 'Pembagian sertifikat seluruh peserta', pj: 'Ketua Yayasan', tempat: 'Masjid' },
-  { waktu: '11.40–11.50', acara: 'Foto bersama', pj: 'Seluruh hadirin', tempat: 'Masjid' },
-  { waktu: '11.50–selesai', acara: 'Doa khotmil Qur’an dan penutup', pj: 'MC', tempat: 'Masjid' },
+  { waktu: '06.30–07.00', acara: 'Registrasi peserta (pengondisian)', pj: 'Resepsionis', tempat: 'Kancab 3' },
+  { waktu: '07.00–07.10', acara: 'Pembukaan', pj: 'MC', tempat: 'Kancab 3' },
+  { waktu: '07.10–07.15', acara: 'Pembacaan ayat suci Al-Qur’an', pj: 'Qari', tempat: 'Kancab 3' },
+  { waktu: '07.15–07.35', acara: 'Sambutan: Ketua Panitia, Ketua Yayasan Al-Kalam, DKM, dan tokoh setempat', pj: 'MC', tempat: 'Kancab 3' },
+  { waktu: '07.35–07.40', acara: 'Door prize untuk peserta yang pertama hadir', pj: 'MC', tempat: 'Kancab 3' },
+  { waktu: '07.40–08.00', acara: 'Perkenalan santri (tayangan video)', pj: 'Operator/MC', tempat: 'Kancab 3' },
+  { waktu: '08.00–08.10', acara: 'Pengondisian peserta Imtihan', pj: 'MC & juri', tempat: 'Kancab 3' },
+  { waktu: '08.10–10.50', acara: 'Imtihan Tahsin (usia sekolah & non sekolah) dan Imtihan Tahfizh', pj: 'Dewan juri', tempat: 'Kancab 3' },
+  { waktu: '10.50–11.00', acara: 'Door prize: menjawab pertanyaan & testimoni', pj: 'MC', tempat: 'Kancab 3' },
+  { waktu: '11.00–11.30', acara: 'Pembagian hadiah juara 1–3 setiap kategori', pj: 'Pembina & Ketua Yayasan', tempat: 'Kancab 3' },
+  { waktu: '11.30–11.40', acara: 'Pembagian sertifikat seluruh peserta', pj: 'Ketua Yayasan', tempat: 'Kancab 3' },
+  { waktu: '11.40–11.50', acara: 'Foto bersama', pj: 'Seluruh hadirin', tempat: 'Kancab 3' },
+  { waktu: '11.50–selesai', acara: 'Doa khotmil Qur’an dan penutup', pj: 'MC', tempat: 'Kancab 3' },
 ]
 
 export const DONASI = {

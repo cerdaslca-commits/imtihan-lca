@@ -1,21 +1,17 @@
-import { useState } from 'react'
 import { CalendarDays, Clock, Download, MapPin, Navigation } from 'lucide-react'
 import { useConfig } from '@/lib/api'
 import { PageHeader, panelCls } from '@/components/site/ui'
 import { GlowText, SectionHead } from '@/components/site/Glow'
 import { Countdown } from '@/components/site/Reel'
 
-const DENAH = [
-  { src: '/media/denah-2.webp', label: 'Masjid Jami Baiturrahman PSA', ket: 'Registrasi, pembukaan, Imtihan Tahfizh di podium, penutupan.' },
-  { src: '/media/denah-1.webp', label: 'Kancab 2 LCA Katapang', ket: 'Ruang Imtihan Tahsin usia sekolah dan non sekolah.' },
-]
-
 export default function Jadwal() {
   const { data: cfg } = useConfig()
   const s = cfg?.settings
   const a = s?.acara
-  const [d, setD] = useState(0)
-  const maps = a ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Komplek Permata Sompok Asri Sangkanhurip Katapang Bandung')}` : '#'
+  const cari = a ? `${a.tempat}, ${a.alamat}` : ''
+  const mapsUrl = (a as { mapsUrl?: string } | undefined)?.mapsUrl
+  const maps = a ? mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cari)}` : '#'
+  const embed = a ? `https://www.google.com/maps?q=${encodeURIComponent(a.alamat)}&output=embed` : ''
   return (
     <>
       <PageHeader eyebrow={`Jadwal · ${a?.nama ?? ''}`} title="Kapan dan di mana" lead={a ? `${a.tanggalTeks}, pukul ${a.jam}. ${a.kapasitas}.` : ''}>
@@ -64,28 +60,26 @@ export default function Jadwal() {
 
       <section className="mx-auto grid max-w-[1280px] gap-10 px-5 py-16 md:px-8 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <SectionHead eyebrow="Lokasi & denah" title="Dua titik kegiatan" />
+          <SectionHead eyebrow="Lokasi" title={a?.tempat ?? 'Lokasi acara'} />
           <p className="mt-5 text-[var(--color-text-secondary)]">{a?.alamat}.</p>
-          <p className="mt-2 text-[var(--color-text-secondary)]">{a?.tempat2}.</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {DENAH.map((x, i) => (
-              <button key={x.label} type="button" data-active={d === i} onClick={() => setD(i)} className="chip">
-                {x.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">{DENAH[d].ket}</p>
+          {a?.tempat2 ? <p className="mt-2 text-[var(--color-text-secondary)]">{a.tempat2}.</p> : null}
+          <p className="mt-4 text-sm text-[var(--color-text-muted)]">Registrasi, pembukaan, ujian Tahsin &amp; Tahfizh, hingga penutupan berlangsung di lokasi ini.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href={maps} target="_blank" rel="noopener noreferrer" className="btn-ghost">
               <Navigation className="h-4 w-4" /> Buka peta
             </a>
-            <a href="/dokumen/denah-tempat-imtihan.pdf" target="_blank" rel="noopener noreferrer" className="btn-ghost emerald">
-              <Download className="h-4 w-4" /> Denah (PDF)
-            </a>
           </div>
         </div>
         <div className="lg:col-span-7">
-          <img key={d} src={DENAH[d].src} alt={`Denah ${DENAH[d].label}`} className="mx-auto max-h-[78vh] w-auto rounded-[16px] border border-[var(--color-border-soft)] bg-[oklch(96%_0.01_95)] p-2" />
+          {embed && (
+            <iframe
+              title={`Peta ${a?.tempat ?? 'lokasi'}`}
+              src={embed}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-[420px] w-full rounded-[16px] border border-[var(--color-border-soft)]"
+            />
+          )}
         </div>
       </section>
     </>

@@ -39,6 +39,30 @@ function seedSantri(d) {
   d.meta = { ...(d.meta || {}), santriVersi: SANTRI_VERSI }
 }
 
+/**
+ * Pindah lokasi Imtihan Ke-8 (20 Des 2026) dari Kancab 2 Katapang ke Kancab LCA 3 Cimahi.
+ * Berjalan sekali saja (ditandai meta.lokasiVersi) agar perubahan panitia sesudahnya tidak tertimpa.
+ * Tata tertib & tempat di susunan acara hanya diganti bila masih berisi teks lama.
+ */
+const LOKASI_VERSI = '2026-12-18-kancab3-cimahi'
+function migrasiLokasi(d) {
+  if (d.meta?.lokasiVersi === LOKASI_VERSI) return false
+  const s = d.settings
+  s.acara.tempat = ACARA.tempat
+  s.acara.alamat = ACARA.alamat
+  s.acara.tempat2 = ACARA.tempat2
+  s.acara.mapsUrl = ACARA.mapsUrl
+  const ganti = {
+    'Registrasi ulang di teras Masjid Jami Baiturrahman PSA pukul 06.30–07.00. Seluruh peserta langsung ke masjid untuk mengisi kehadiran.': TATA_TERTIB[0],
+    'Peserta Tahfizh maju ke podium masjid; peserta Tahsin menuju Kancab 2 sesuai ruang kategori (usia sekolah / non sekolah).': TATA_TERTIB[4],
+    'Peserta yang belum dipanggil tetap menunggu di masjid, dan kembali ke masjid setelah selesai ujian Tahsin.': TATA_TERTIB[6],
+  }
+  if (Array.isArray(s.tataTertib)) s.tataTertib = s.tataTertib.map((t) => ganti[t] ?? t)
+  if (Array.isArray(s.jadwal)) s.jadwal = s.jadwal.map((j) => (j.tempat === 'Masjid' || j.tempat === 'Kancab 2 & Masjid' ? { ...j, tempat: 'Kancab 3' } : j))
+  d.meta = { ...(d.meta || {}), lokasiVersi: LOKASI_VERSI }
+  return true
+}
+
 export const token = (n = 18) => crypto.randomBytes(n).toString('base64url')
 export const uid = () => crypto.randomBytes(6).toString('hex')
 
@@ -103,10 +127,12 @@ export function load() {
     db.meta.panitiaKey ||= token(15)
     const sebelum = db.meta.santriVersi
     seedSantri(db)
-    if (db.meta.santriVersi !== sebelum) writeNow()
+    const pindah = migrasiLokasi(db)
+    if (db.meta.santriVersi !== sebelum || pindah) writeNow()
   } else {
     db = fresh()
     seedSantri(db)
+    db.meta.lokasiVersi = LOKASI_VERSI
     writeNow()
   }
   return db
