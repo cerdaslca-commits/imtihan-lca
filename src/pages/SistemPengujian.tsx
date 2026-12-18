@@ -11,7 +11,7 @@ import { ScorePad, emptyPad } from '@/components/scoring/ScorePad'
 
 const ALUR = [
   { icon: UserPlus, t: 'Daftar & verifikasi', d: 'Santri didaftarkan bersama guru ngajinya; panitia memeriksa video Maryam 1–5.' },
-  { icon: ClipboardCheck, t: 'Registrasi ulang', d: 'Hadir 06.30, isi kehadiran di masjid, menunggu dipanggil sesuai nomor urut.' },
+  { icon: ClipboardCheck, t: 'Registrasi ulang', d: 'Hadir 06.30, isi kehadiran di lokasi, menunggu dipanggil sesuai nomor urut.' },
   { icon: Gavel, t: 'Diuji juri', d: 'Peserta mengambil kode soal; juri mencatat kesalahan dan jawaban di HP.' },
   { icon: Send, t: 'Nilai otomatis', d: 'Disimpan juri, nilai langsung terhitung di kartu peserta dan papan nilai.' },
   { icon: Medal, t: 'Pengumuman', d: 'Juara 1–3 tiap kategori ditetapkan dari nilai akhir; semua peserta mendapat sertifikat.' },
