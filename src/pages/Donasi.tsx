@@ -96,7 +96,7 @@ export default function Donasi() {
           <div className="lg:col-span-6">
             <SectionHead eyebrow="Hadiah barang" title="Lebih suka memberi hadiah?" />
             <p className="mt-5 text-[1.0625rem] text-[var(--color-text-secondary)]">
-              <GlowText text="Panitia terutama mengharapkan bantuan berbentuk barang untuk hadiah para juara: perlengkapan ibadah, perlengkapan sekolah, mushaf, atau bingkisan. Hubungi panitia agar hadiah bisa dijemput atau diantar ke Kancab 2 Katapang." />
+              <GlowText text="Panitia terutama mengharapkan bantuan berbentuk barang untuk hadiah para juara: perlengkapan ibadah, perlengkapan sekolah, mushaf, atau bingkisan. Hubungi panitia agar hadiah bisa dijemput, atau antarkan langsung ke Kancab 2 Katapang maupun kantor LCA lainnya." />
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               {d && (
