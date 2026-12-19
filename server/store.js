@@ -116,6 +116,17 @@ function migrasiRundown(d) {
   return true
 }
 
+/**
+ * Perbaikan alamat Kancab LCA 3 Cimahi (koreksi dari panitia). Berjalan sekali saja (meta.alamatVersi).
+ */
+const ALAMAT_VERSI = '2026-12-19-alamat-suka-indah-viii'
+function migrasiAlamat(d) {
+  if (d.meta?.alamatVersi === ALAMAT_VERSI) return false
+  d.settings.acara.alamat = ACARA.alamat
+  d.meta = { ...(d.meta || {}), alamatVersi: ALAMAT_VERSI }
+  return true
+}
+
 export const token = (n = 18) => crypto.randomBytes(n).toString('base64url')
 export const uid = () => crypto.randomBytes(6).toString('hex')
 
@@ -183,13 +194,15 @@ export function load() {
     const pindah = migrasiLokasi(db)
     const gantiJuri = migrasiJuri(db)
     const rundown = migrasiRundown(db)
-    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri || rundown) writeNow()
+    const alamat = migrasiAlamat(db)
+    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri || rundown || alamat) writeNow()
   } else {
     db = fresh()
     seedSantri(db)
     db.meta.lokasiVersi = LOKASI_VERSI
     migrasiJuri(db)
     db.meta.rundownVersi = RUNDOWN_VERSI
+    db.meta.alamatVersi = ALAMAT_VERSI
     writeNow()
   }
   return db

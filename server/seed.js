@@ -9,7 +9,7 @@ export const ACARA = {
   tanggalISO: '2026-12-20T07:00:00+07:00',
   jam: '07.00 – selesai',
   tempat: 'Kancab LCA 3 Cimahi',
-  alamat: 'Jl. Suka Indah Raya, Komp. Padasuka Indah VIII No. 45 Blok A33, Padasuka, Kec. Cimahi Tengah, Kota Cimahi, Jawa Barat 40526',
+  alamat: 'Jl. Suka Indah VIII No.45 Blok A33, Komp. Padasuka Indah, Kel. Padasuka, Kec. Cimahi Tengah, Kota Cimahi, Jawa Barat 40526',
   tempat2: '',
   mapsUrl: 'https://share.google/359GuU8eMkizD32NJ',
   tema: "Generasi Al-Qur'an Milenial, Generasi Pilihan Handal",
