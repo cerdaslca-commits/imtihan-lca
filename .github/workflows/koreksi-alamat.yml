@@ -1,0 +1,24 @@
+name: Terapkan koreksi alamat Kancab LCA 3
+on:
+  workflow_dispatch:
+    inputs:
+      patch: { description: URL patch, required: true }
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh, cek, terapkan
+        env:
+          PATCH_URL: ${{ inputs.patch }}
+        run: |
+          set -e
+          curl -fsSL -o /tmp/p.patch "$PATCH_URL"
+          echo "0661b0fe150c7c1313a6ce943e96fe9c050d5e060b2b0be80fcd43f18ba39467  /tmp/p.patch" | sha256sum -c
+          git apply --index /tmp/p.patch
+          git config user.name "Lembaga Cerdas Al-Qur'an"
+          git config user.email "cerdaslca@gmail.com"
+          git commit -m "Koreksi alamat Kancab LCA 3 Cimahi: Jl. Suka Indah VIII No.45 Blok A33, Komp. Padasuka Indah" -m "- seed: alamat baru" -m "- store: migrasi sekali jalan (meta.alamatVersi) agar data live ikut berubah"
+          git push
