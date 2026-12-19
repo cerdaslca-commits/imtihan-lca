@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { DEFAULT_RULES } from '../shared/scoring.js'
-import { ACARA, KATEGORI, SYARAT, BENEFIT, TATA_TERTIB, KONTEN, JADWAL, DONASI, JURI, PANITIA, GURU } from './seed.js'
+import { ACARA, KATEGORI, SYARAT, BENEFIT, TATA_TERTIB, KONTEN, JADWAL, DONASI, JURI, PANITIA, GURU, ABSENSI } from './seed.js'
 
 export const DATA_DIR = process.env.DATA_DIR || path.resolve(process.cwd(), 'data')
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
@@ -127,6 +127,31 @@ function migrasiAlamat(d) {
   return true
 }
 
+/**
+ * Registrasi ulang (absensi) digital dengan kunci lokasi Kancab LCA 3 Cimahi, dibuka Ahad 20 Des 2026 pukul 06.30 WIB.
+ * Berjalan sekali saja (meta.absenVersi). Bila dijalankan sebelum registrasi dibuka, tanda "hadir" lama
+ * (dari uji coba penilaian sebelum hari H) dikosongkan agar hitungan kehadiran mulai dari nol.
+ */
+const ABSEN_VERSI = '2026-12-20-absen-lokasi-kancab3'
+function migrasiAbsen(d) {
+  d.absensi ||= []
+  if (d.meta?.absenVersi === ABSEN_VERSI) return false
+  d.settings.absensi = { ...structuredClone(ABSENSI), ...(d.settings.absensi || {}) }
+  if (Date.now() < Date.parse(ABSENSI.buka)) {
+    let n = 0
+    for (const p of d.peserta || []) {
+      if (p.hadir) n++
+      p.hadir = false
+      delete p.hadirAt
+      delete p.hadirVia
+      delete p.hadirJarak
+    }
+    if (n) console.log(`  Absensi: ${n} tanda hadir uji coba dikosongkan sebelum registrasi dibuka.`)
+  }
+  d.meta = { ...(d.meta || {}), absenVersi: ABSEN_VERSI }
+  return true
+}
+
 export const token = (n = 18) => crypto.randomBytes(n).toString('base64url')
 export const uid = () => crypto.randomBytes(6).toString('hex')
 
@@ -147,6 +172,7 @@ export const DEFAULT_SETTINGS = {
   tataTertib: [...TATA_TERTIB],
   konten: structuredClone(KONTEN),
   jadwal: structuredClone(JADWAL),
+  absensi: structuredClone(ABSENSI),
   donasi: structuredClone(DONASI),
   medsosPosts: [],
   sosial: {
@@ -168,6 +194,7 @@ function fresh() {
     santriLca: [],
     nilai: [],
     dokumen: {},
+    absensi: [],
     version: 1,
   }
 }
@@ -184,7 +211,7 @@ export function load() {
     db = JSON.parse(fs.readFileSync(FILE, 'utf8'))
     const d = structuredClone(DEFAULT_SETTINGS)
     const s = db.settings || {}
-    db.settings = { ...d, ...s, acara: { ...d.acara, ...(s.acara || {}) }, rules: { ...d.rules, ...(s.rules || {}), tahsin: { ...d.rules.tahsin, ...(s.rules?.tahsin || {}) }, tahfiz: { ...d.rules.tahfiz, ...(s.rules?.tahfiz || {}) }, bobot: { ...d.rules.bobot, ...(s.rules?.bobot || {}) } }, konten: { ...d.konten, ...(s.konten || {}) }, donasi: { ...d.donasi, ...(s.donasi || {}) }, sosial: { ...d.sosial, ...(s.sosial || {}) } }
+    db.settings = { ...d, ...s, acara: { ...d.acara, ...(s.acara || {}) }, rules: { ...d.rules, ...(s.rules || {}), tahsin: { ...d.rules.tahsin, ...(s.rules?.tahsin || {}) }, tahfiz: { ...d.rules.tahfiz, ...(s.rules?.tahfiz || {}) }, bobot: { ...d.rules.bobot, ...(s.rules?.bobot || {}) } }, konten: { ...d.konten, ...(s.konten || {}) }, donasi: { ...d.donasi, ...(s.donasi || {}) }, absensi: { ...d.absensi, ...(s.absensi || {}) }, sosial: { ...d.sosial, ...(s.sosial || {}) } }
     for (const k of ['peserta', 'juri', 'panitia', 'nilai', 'guru']) db[k] ||= []
     db.dokumen ||= {}
     db.meta ||= {}
@@ -195,7 +222,8 @@ export function load() {
     const gantiJuri = migrasiJuri(db)
     const rundown = migrasiRundown(db)
     const alamat = migrasiAlamat(db)
-    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri || rundown || alamat) writeNow()
+    const absen = migrasiAbsen(db)
+    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri || rundown || alamat || absen) writeNow()
   } else {
     db = fresh()
     seedSantri(db)
@@ -203,6 +231,7 @@ export function load() {
     migrasiJuri(db)
     db.meta.rundownVersi = RUNDOWN_VERSI
     db.meta.alamatVersi = ALAMAT_VERSI
+    db.meta.absenVersi = ABSEN_VERSI
     writeNow()
   }
   return db

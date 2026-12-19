@@ -40,6 +40,7 @@ export type PublicSettings = {
   donasi: { midtrans: string; qris: string; qrisNama: string; bank: { nama: string; nomor: string; atasNama: string }[]; waKonfirmasi: string; waNama: string }
   sosial: { youtube: string; instagram: string; tiktok: string }
   medsosPosts: { url: string; judul: string; tahun: string }[]
+  absensi?: { aktif: boolean; buka: string; tutup: string; lat: number; lng: number; radius: number; lokasi: string }
 }
 export type JuriPublic = { id: string; nama: string; bidang: string; kategori: string[]; foto: string; bio: string }
 export type Config = {

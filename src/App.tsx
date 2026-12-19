@@ -26,6 +26,7 @@ const MedsosImtihan = lazy(() => import('@/pages/MedsosImtihan'))
 const PanitiaPublik = lazy(() => import('@/pages/PanitiaPublik'))
 const Panitia = lazy(() => import('@/pages/Panitia'))
 const Juri = lazy(() => import('@/pages/Juri'))
+const Absen = lazy(() => import('@/pages/Absen'))
 
 const TITLES: [RegExp, string][] = [
   [/^\/tentang/, 'Tentang Imtihan'],
@@ -33,6 +34,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/daftar/, 'Pendaftaran peserta'],
   [/^\/(kartu|peserta)\//, 'Kartu peserta'],
   [/^\/jadwal/, 'Jadwal Imtihan'],
+  [/^\/(absen|registrasi|daftar-ulang)/, 'Registrasi ulang'],
   [/^\/sistem-pengujian/, 'Sistem ujian & penilaian'],
   [/^\/dewan-juri/, 'Dewan juri'],
   [/^\/santri/, 'Profil santri'],
@@ -56,6 +58,7 @@ function route(path: string) {
   if (p === '/daftar') return <Daftar />
   if ((m = p.match(/^\/(?:kartu|peserta)\/([\w-]+)$/))) return <KartuPeserta token={m[1]} />
   if (p === '/jadwal') return <Jadwal />
+  if (p === '/absen' || p === '/registrasi' || p === '/daftar-ulang') return <Absen />
   if (p === '/sistem-pengujian') return <SistemPengujian />
   if (p === '/dewan-juri') return <DewanJuri />
   if (p === '/santri') return <Santri />

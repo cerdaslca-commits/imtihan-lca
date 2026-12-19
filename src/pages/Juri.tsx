@@ -10,10 +10,12 @@ import { LiveDot, Notice, Spinner, StatusBadge, inputCls, panelCls } from '@/com
 import { ScorePad, emptyPad, type PadState } from '@/components/scoring/ScorePad'
 import { SoalViewer } from '@/components/scoring/SoalViewer'
 import { Avatar } from '@/components/site/Reel'
+import { AbsenTombol } from '@/components/site/AbsenTombol'
+import type { AbsenStatus } from '@/lib/absen'
 
 type Mine = Sheet & { kode?: string; materi?: string; catatan?: string; hasil: NilaiLembar; updatedAt: string }
 type Row = SantriPublic & { id: string; materi: string; milikSaya: Mine | null; jumlahJuri: number; nilaiAkhir: number; max: number; status: 'belum' | 'proses' | 'final' }
-type Resp = { juri: JuriPublic; peserta: Row[]; settings: PublicSettings; soal: { tahsin: boolean; tahfiz: boolean } }
+type Resp = { juri: JuriPublic; absen?: { hadir: boolean; hadirAt: string; status: AbsenStatus }; peserta: Row[]; settings: PublicSettings; soal: { tahsin: boolean; tahfiz: boolean } }
 type Draft = { pad: PadState; kode: string; materi: string; catatan: string }
 
 const draftKey = (t: string, id: string) => `imtihan:draft2:${t}:${id}`
@@ -222,6 +224,7 @@ export default function Juri({ token }: { token: string }) {
               <Lock className="h-3.5 w-3.5" /> Dikunci
             </span>
           )}
+          {data.absen && <AbsenTombol tipe="juri" token={token} hadir={data.absen.hadir} hadirAt={data.absen.hadirAt} status={data.absen.status} onDone={reload} />}
           <LiveDot online={online} />
           <Link to="/juara" className="btn-ghost emerald !min-h-[40px] !px-4 !py-1.5 !text-xs">
             Papan nilai

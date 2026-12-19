@@ -4,6 +4,7 @@ import { useConfig } from '@/lib/api'
 import { PageHeader, panelCls } from '@/components/site/ui'
 import { GlowText, SectionHead } from '@/components/site/Glow'
 import { Countdown } from '@/components/site/Reel'
+import { AbsenBanner } from '@/components/site/AbsenBanner'
 
 const DENAH = [
   { id: 'lokasi', label: 'Denah lokasi & parkir', src: '/media/denah-8-lokasi.webp', ket: 'Rute menuju Kancab LCA 3 Cimahi. Area parkir di Lapang RW, lalu berjalan kaki ke Kancab.' },
@@ -40,7 +41,7 @@ export default function Jadwal() {
       <section className="mx-auto grid max-w-[1280px] gap-6 px-5 py-14 md:px-8 lg:grid-cols-3">
         {[
           { icon: CalendarDays, l: 'Hari & tanggal', v: a?.tanggalTeks, k: 'Pendaftaran dibuka sekarang' },
-          { icon: Clock, l: 'Waktu', v: a?.jam, k: 'Registrasi ulang mulai 06.30' },
+          { icon: Clock, l: 'Waktu', v: a?.jam, k: 'Registrasi ulang digital mulai 06.30 di lokasi' },
           { icon: MapPin, l: 'Tempat', v: a?.tempat, k: a?.alamat },
         ].map(({ icon: Icon, l, v, k }) => (
           <div key={l} className={`${panelCls} p-6`}>
@@ -51,6 +52,8 @@ export default function Jadwal() {
           </div>
         ))}
       </section>
+
+      <AbsenBanner className="mx-auto -mt-6 max-w-[1280px] px-5 pb-14 md:px-8" />
 
       <section className="border-y border-[var(--color-border-soft)] bg-[oklch(10.5%_0.014_168_/_0.7)] py-16">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8">

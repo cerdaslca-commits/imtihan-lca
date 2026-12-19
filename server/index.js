@@ -91,7 +91,7 @@ function ranking(kode) {
   })
 }
 
-const PUBLIC_KEYS = ['acara', 'pendaftaranDibuka', 'kategori', 'rules', 'metode', 'jumlahJuri', 'batasLulus', 'tampilkanPeringkat', 'tampilkanProfilSantri', 'umumkanJuara', 'kunciPenilaian', 'syarat', 'benefit', 'tataTertib', 'konten', 'jadwal', 'donasi', 'sosial', 'medsosPosts']
+const PUBLIC_KEYS = ['acara', 'pendaftaranDibuka', 'kategori', 'rules', 'metode', 'jumlahJuri', 'batasLulus', 'tampilkanPeringkat', 'tampilkanProfilSantri', 'umumkanJuara', 'kunciPenilaian', 'syarat', 'benefit', 'tataTertib', 'konten', 'jadwal', 'donasi', 'sosial', 'medsosPosts', 'absensi']
 const publicSettings = () => Object.fromEntries(PUBLIC_KEYS.map((k) => [k, db().settings[k]]))
 
 const juriPublic = (j) => ({ id: j.id, nama: j.nama, bidang: j.bidang || '', kategori: j.kategori, foto: j.foto || '', bio: j.bio || '' })
@@ -232,7 +232,8 @@ app.get(['/api/kartu/:token', '/api/peserta/:token'], (req, res) => {
   const rk = ranking(p.kategori)
   const me = rk.find((x) => x.p.id === p.id)
   res.json({
-    peserta: { ...santriPublic(p), id: p.id, foto: p.foto || '', hp: p.hp, wali: p.wali, materi: p.materi, videoLink: p.videoLink, videoViaWa: p.videoViaWa, verifikasi: !!p.verifikasi, createdAt: p.createdAt },
+    peserta: { ...santriPublic(p), id: p.id, foto: p.foto || '', hp: p.hp, wali: p.wali, materi: p.materi, videoLink: p.videoLink, videoViaWa: p.videoViaWa, verifikasi: !!p.verifikasi, createdAt: p.createdAt, hadirAt: p.hadirAt || '', hadirVia: p.hadirVia || '' },
+    absenStatus: statusAbsen(),
     rekap: rekapPeserta(p),
     rank: me?.rank ?? null,
     totalDinilai: rk.length,
@@ -325,6 +326,144 @@ app.get('/api/juara', (_req, res) => {
   })
 })
 
+// ---------- registrasi ulang (absensi) dengan kunci lokasi ----------
+/** Jarak dua titik (meter), rumus haversine. */
+function jarakMeter(lat1, lng1, lat2, lng2) {
+  const R = 6371000
+  const rad = (x) => (x * Math.PI) / 180
+  const dLat = rad(lat2 - lat1)
+  const dLng = rad(lng2 - lng1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+const AKURASI_MAKS = 300 // meter; lebih kasar dari ini dianggap lokasi tidak presisi
+const TOLERANSI_AKURASI = 50 // meter; sebagian ketidakpastian GPS di dalam gedung dimaafkan
+function statusAbsen(now = Date.now()) {
+  const a = db().settings.absensi || {}
+  if (!a.aktif) return 'nonaktif'
+  if (now < Date.parse(a.buka)) return 'belum'
+  if (a.tutup && now > Date.parse(a.tutup)) return 'tutup'
+  return 'buka'
+}
+/** Periksa posisi perangkat terhadap titik lokasi. Hasil: { ok, jarak, akurasi, radius, pesan }. */
+function periksaLokasi(b) {
+  const a = db().settings.absensi
+  const lat = Number(b?.lat)
+  const lng = Number(b?.lng)
+  const akurasi = Math.max(0, Math.round(Number(b?.akurasi) || 0))
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return { ok: false, pesan: 'Lokasi perangkat tidak terbaca. Izinkan akses lokasi lalu coba lagi.' }
+  const jarak = Math.round(jarakMeter(lat, lng, Number(a.lat), Number(a.lng)))
+  const radius = Number(a.radius) || 150
+  const base = { jarak, akurasi, radius }
+  if (akurasi > AKURASI_MAKS && jarak - Math.min(akurasi, 2000) > radius) return { ...base, ok: false, pesan: `Anda berada ±${fmtJarak(jarak)} dari ${a.lokasi}. Registrasi hanya bisa dilakukan di lokasi (radius ${radius} m).` }
+  if (akurasi > AKURASI_MAKS) return { ...base, ok: false, presisi: false, pesan: `Lokasi kurang presisi (±${fmtJarak(akurasi)}). Nyalakan GPS / "Lokasi akurat", dekati jendela, lalu coba lagi.` }
+  const ok = Math.max(0, jarak - Math.min(akurasi, TOLERANSI_AKURASI)) <= radius
+  return { ...base, ok, pesan: ok ? '' : `Anda berada ±${fmtJarak(jarak)} dari ${a.lokasi}. Registrasi hanya bisa dilakukan di lokasi (radius ${radius} m).` }
+}
+const fmtJarak = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${m} m`)
+
+function tandaiHadir(x, { via, oleh = '', jarak = null, akurasi = null }) {
+  x.hadir = true
+  x.hadirAt = new Date().toISOString()
+  x.hadirVia = via
+  if (jarak != null) x.hadirJarak = jarak
+  else delete x.hadirJarak
+  catatAbsen(x, { aksi: 'hadir', via, oleh, jarak, akurasi })
+}
+function batalHadir(x, oleh = 'Dasbor panitia') {
+  x.hadir = false
+  delete x.hadirAt
+  delete x.hadirVia
+  delete x.hadirJarak
+  catatAbsen(x, { aksi: 'batal', via: 'panitia', oleh })
+}
+function tipeOf(x) {
+  const d = db()
+  if (d.peserta.includes(x)) return 'peserta'
+  if (d.juri.includes(x)) return 'juri'
+  return 'panitia'
+}
+function catatAbsen(x, { aksi, via, oleh = '', jarak = null, akurasi = null, ip = '' }) {
+  const d = db()
+  d.absensi ||= []
+  d.absensi.push({ id: uid(), waktu: new Date().toISOString(), aksi, tipe: tipeOf(x), refId: x.id, nomor: x.nomor || '', nama: x.nama, via, oleh, jarak, akurasi, ip })
+  if (d.absensi.length > 5000) d.absensi.splice(0, d.absensi.length - 5000)
+}
+const absenRow = (x) => ({ hadir: !!x.hadir, hadirAt: x.hadirAt || '', hadirVia: x.hadirVia || '' })
+
+app.get('/api/absen', (_req, res) => {
+  const d = db()
+  const a = d.settings.absensi
+  const peserta = d.peserta
+    .slice()
+    .sort((x, y) => x.nomor.localeCompare(y.nomor))
+    .map((p) => ({ id: p.id, nomor: p.nomor, nama: p.nama, jk: p.jk, kategori: p.kategori, guru: guruNama(p), ...absenRow(p) }))
+  const panitia = d.panitia.map((x) => ({ id: x.id, nama: x.nama, jabatan: x.jabatan, seksi: x.seksi || '', ...absenRow(x) }))
+  const juri = d.juri.filter((j) => j.aktif !== false).map((j) => ({ id: j.id, nama: j.nama, bidang: j.bidang || '', ...absenRow(j) }))
+  res.json({
+    now: new Date().toISOString(),
+    status: statusAbsen(),
+    absensi: { buka: a.buka, tutup: a.tutup, lokasi: a.lokasi, radius: a.radius, lat: a.lat, lng: a.lng },
+    acara: { nama: d.settings.acara.nama, tanggalTeks: d.settings.acara.tanggalTeks, alamat: d.settings.acara.alamat, mapsUrl: d.settings.acara.mapsUrl || '' },
+    kategori: d.settings.kategori.map((k) => ({ kode: k.kode, nama: k.nama })),
+    peserta,
+    panitia,
+    juri,
+    version: d.version,
+  })
+})
+
+/** Cek posisi saja (tanpa mencatat). Bisa dipakai kapan pun, misalnya uji coba di lokasi sebelum hari H. */
+app.post('/api/absen/cek', (req, res) => {
+  if (limit('absencek:' + req.ip, 120, 10 * 60 * 1000)) return bad(res, 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.', 429)
+  const r = periksaLokasi(req.body)
+  res.json({ ...r, status: statusAbsen(), lokasi: db().settings.absensi.lokasi })
+})
+
+app.post('/api/absen', (req, res) => {
+  // Satu Wi-Fi/operator di lokasi bisa berbagi IP, jadi batasnya longgar.
+  if (limit('absen:' + req.ip, 400, 10 * 60 * 1000)) return bad(res, 'Terlalu banyak percobaan dari jaringan ini. Tunggu sebentar lalu coba lagi.', 429)
+  const d = db()
+  const b = req.body || {}
+  const st = statusAbsen()
+  const a = d.settings.absensi
+  const jam = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.')
+  if (st === 'nonaktif') return bad(res, 'Registrasi ulang digital sedang dinonaktifkan panitia. Silakan registrasi di meja resepsionis.', 403)
+  if (st === 'belum') return bad(res, `Registrasi ulang baru dibuka ${new Date(a.buka).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jakarta' }).replace('Minggu', 'Ahad')} pukul ${jam(a.buka)} WIB.`, 403)
+  if (st === 'tutup') return bad(res, 'Registrasi ulang digital sudah ditutup. Silakan hubungi panitia di meja resepsionis.', 403)
+  const tipe = ['peserta', 'panitia', 'juri'].includes(b.tipe) ? b.tipe : ''
+  let x = null
+  if (tipe === 'peserta') x = d.peserta.find((p) => (b.token ? p.token === b.token : p.id === b.id))
+  else if (tipe === 'juri') x = d.juri.find((j) => j.aktif !== false && (b.token ? j.token === b.token : j.id === b.id))
+  else if (tipe === 'panitia') {
+    x = d.panitia.find((p) => p.id === b.id)
+    if (!x && !b.id) {
+      const nama = clean(b.nama, 80)
+      if (nama.length < 3) return bad(res, 'Tulis nama lengkap Anda (minimal 3 huruf).')
+      x = d.panitia.find((p) => p.nama.toLowerCase() === nama.toLowerCase())
+      if (!x) {
+        x = { id: uid(), nama, jabatan: clean(b.jabatan, 60) || 'Panitia', seksi: '', hp: '', tampil: false, urut: d.panitia.length, dariAbsen: true }
+        d.panitia.push(x)
+      }
+    }
+  }
+  if (!x) return bad(res, tipe === 'peserta' ? 'Peserta tidak ditemukan. Silakan ke meja resepsionis.' : 'Nama tidak ditemukan di daftar.', 404)
+  if (x.hadir) return res.json({ ok: true, sudah: true, nama: x.nama, nomor: x.nomor || '', waktu: x.hadirAt || '', jarak: x.hadirJarak ?? null })
+  const lok = periksaLokasi(b)
+  if (!lok.ok) {
+    // Dicatat di log saja (tersimpan bersama perubahan berikutnya), tanpa memicu pembaruan ke semua layar.
+    catatAbsen(x, { aksi: 'ditolak', via: 'lokasi', jarak: lok.jarak ?? null, akurasi: lok.akurasi ?? null, ip: req.ip })
+    return res.status(403).json({ error: lok.pesan, jarak: lok.jarak ?? null, akurasi: lok.akurasi ?? null, radius: lok.radius ?? a.radius, luar: true })
+  }
+  x.hadir = true
+  x.hadirAt = new Date().toISOString()
+  x.hadirVia = 'lokasi'
+  x.hadirJarak = lok.jarak
+  catatAbsen(x, { aksi: 'hadir', via: 'lokasi', jarak: lok.jarak, akurasi: lok.akurasi, ip: req.ip })
+  commit()
+  res.json({ ok: true, sudah: false, nama: x.nama, nomor: x.nomor || '', waktu: x.hadirAt, jarak: lok.jarak })
+})
+
 // ---------- juri ----------
 function juriBy(req, res) {
   const j = db().juri.find((x) => x.token === req.params.token && x.aktif !== false)
@@ -358,7 +497,7 @@ app.get('/api/juri/:token', (req, res) => {
       }
     })
   j.lastSeen = new Date().toISOString()
-  res.json({ juri: juriPublic(j), peserta: list, settings: publicSettings(), soal: { tahsin: !!d.dokumen['soal-tahsin'], tahfiz: !!d.dokumen['soal-tahfiz'] } })
+  res.json({ juri: juriPublic(j), absen: { ...absenRow(j), status: statusAbsen() }, peserta: list, settings: publicSettings(), soal: { tahsin: !!d.dokumen['soal-tahsin'], tahfiz: !!d.dokumen['soal-tahfiz'] } })
 })
 
 app.get('/api/juri/:token/soal/:slot', (req, res) => {
@@ -413,7 +552,7 @@ app.post('/api/juri/:token/nilai', (req, res) => {
     d.nilai.push(n)
   }
   Object.assign(n, lembar, { updatedAt: now })
-  if (!p.hadir) p.hadir = true
+  if (!p.hadir) tandaiHadir(p, { via: 'juri', oleh: j.nama })
   commit()
   res.json({ ok: true, hasil: nilaiLembar(jenis, n, d.settings.rules), rekap: rekapPeserta(p) })
 })
@@ -454,6 +593,7 @@ app.get('/api/admin/data', admin, (_req, res) => {
       return { ...n, juri: juriMap.get(n.juriId) || '—', hasil: nilaiLembar(jenisOf(p?.kategori), n, d.settings.rules) }
     }),
     dokumen: d.dokumen,
+    absensi: (d.absensi || []).slice(-300).reverse(),
     version: d.version,
   })
 })
@@ -477,6 +617,17 @@ app.put('/api/admin/settings', admin, (req, res) => {
   if (b.konten) {
     for (const k of ['arti', 'maksud', 'latar', 'dasar']) if (k in b.konten) s.konten[k] = cleanText(b.konten[k], 2000)
     if (Array.isArray(b.konten.tujuan)) s.konten.tujuan = b.konten.tujuan.map((x) => cleanText(String(x), 400)).filter(Boolean).slice(0, 12)
+  }
+  if (b.absensi) {
+    const a = s.absensi
+    const iso = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(Date.parse(v)).toISOString() : null)
+    if ('aktif' in b.absensi) a.aktif = !!b.absensi.aktif
+    if ('buka' in b.absensi) a.buka = iso(b.absensi.buka) || a.buka
+    if ('tutup' in b.absensi) a.tutup = b.absensi.tutup ? iso(b.absensi.tutup) || a.tutup : ''
+    if ('lat' in b.absensi && Number.isFinite(Number(b.absensi.lat)) && Math.abs(Number(b.absensi.lat)) <= 90) a.lat = Number(b.absensi.lat)
+    if ('lng' in b.absensi && Number.isFinite(Number(b.absensi.lng)) && Math.abs(Number(b.absensi.lng)) <= 180) a.lng = Number(b.absensi.lng)
+    if ('radius' in b.absensi) a.radius = Math.min(Math.max(Math.round(Number(b.absensi.radius)) || 150, 20), 2000)
+    if ('lokasi' in b.absensi) a.lokasi = clean(b.absensi.lokasi, 80) || a.lokasi
   }
   if (Array.isArray(b.jadwal)) s.jadwal = b.jadwal.slice(0, 40).map((x) => ({ waktu: clean(x.waktu, 40), acara: clean(x.acara, 200), pj: clean(x.pj, 80), tempat: clean(x.tempat, 60) })).filter((x) => x.acara)
   if (Array.isArray(b.medsosPosts))
@@ -554,7 +705,11 @@ app.put('/api/admin/peserta/:id', admin, (req, res) => {
   }
   if ('hp' in b) p.hp = normHp(b.hp)
   if ('jk' in b) p.jk = b.jk === 'P' ? 'P' : 'L'
-  for (const k of ['hadir', 'verifikasi', 'izinPublikasi']) if (k in b) p[k] = !!b[k]
+  if ('hadir' in b && !!b.hadir !== !!p.hadir) {
+    if (b.hadir) tandaiHadir(p, { via: 'panitia', oleh: 'Dasbor panitia' })
+    else batalHadir(p)
+  }
+  for (const k of ['verifikasi', 'izinPublikasi']) if (k in b) p[k] = !!b[k]
   if (b.foto === null) {
     removeFoto(p.foto)
     p.foto = ''
@@ -768,6 +923,35 @@ app.delete('/api/admin/dokumen/:slot', admin, (req, res) => {
   delete d.dokumen[req.params.slot]
   commit()
   res.json({ ok: true })
+})
+
+// Absensi: pengaturan & penandaan manual oleh panitia (meja resepsionis)
+app.put('/api/admin/absen/:tipe/:id', admin, (req, res) => {
+  const d = db()
+  const list = { peserta: d.peserta, panitia: d.panitia, juri: d.juri }[req.params.tipe]
+  const x = list?.find((y) => y.id === req.params.id)
+  if (!x) return bad(res, 'Tidak ditemukan.', 404)
+  const hadir = !!req.body?.hadir
+  if (hadir !== !!x.hadir) {
+    if (hadir) tandaiHadir(x, { via: 'panitia', oleh: clean(req.body?.oleh, 60) || 'Dasbor panitia' })
+    else batalHadir(x, clean(req.body?.oleh, 60) || 'Dasbor panitia')
+    commit()
+  }
+  res.json({ ok: true, ...absenRow(x) })
+})
+
+app.get('/api/admin/absensi.csv', admin, (_req, res) => {
+  const d = db()
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const wib = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '')
+  const via = (v) => ({ lokasi: 'Mandiri (lokasi)', panitia: 'Panitia', juri: 'Dinilai juri' })[v] || ''
+  const lines = [['Kelompok', 'Nomor', 'Nama', 'Keterangan', 'Hadir', 'Waktu (WIB)', 'Cara', 'Jarak (m)'].map(esc).join(',')]
+  const katNama = (k) => kategoriOf(k)?.nama || k
+  for (const p of d.peserta.slice().sort((a, b) => a.nomor.localeCompare(b.nomor))) lines.push(['Peserta', p.nomor, p.nama, `${katNama(p.kategori)}${guruNama(p) ? ' · ' + guruNama(p) : ''}`, p.hadir ? 'Ya' : 'Tidak', wib(p.hadirAt), via(p.hadirVia), p.hadirJarak ?? ''].map(esc).join(','))
+  for (const x of d.panitia) lines.push(['Panitia', '', x.nama, [x.jabatan, x.seksi].filter(Boolean).join(' · '), x.hadir ? 'Ya' : 'Tidak', wib(x.hadirAt), via(x.hadirVia), x.hadirJarak ?? ''].map(esc).join(','))
+  for (const x of d.juri.filter((j) => j.aktif !== false)) lines.push(['Juri', '', x.nama, x.bidang || '', x.hadir ? 'Ya' : 'Tidak', wib(x.hadirAt), via(x.hadirVia), x.hadirJarak ?? ''].map(esc).join(','))
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="absensi-imtihan-${d.settings.acara.edisi}.csv"` })
+  res.send('﻿' + lines.join('\n'))
 })
 
 app.get('/api/admin/ekspor.csv', admin, (_req, res) => {

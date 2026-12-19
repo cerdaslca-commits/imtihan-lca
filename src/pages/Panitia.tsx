@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { BadgeCheck, Camera, Check, Copy, Download, Eye, FileUp, Gavel, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, UserCheck, Users, Video } from 'lucide-react'
+import { BadgeCheck, Camera, Check, Copy, Crosshair, Download, Eye, FileUp, Gavel, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, UserCheck, Users, Video } from 'lucide-react'
 import { ERROR_TYPES, type NilaiLembar, type Rekap } from '@shared/scoring'
 import { api, absUrl, compressImage, fmt, initials, useLiveQuery, waLink, type JadwalItem, type Kategori, type PublicSettings } from '@/lib/api'
 import { LiveDot, Notice, Spinner, StatusBadge, inputCls, panelCls } from '@/components/site/ui'
@@ -15,7 +15,7 @@ type SantriLcaRow = { id: string; nama: string; guruId: string; guruNama: string
 type Data = { settings: PublicSettings; peserta: Peserta[]; juri: Juri[]; panitia: Anggota[]; guru: Guru[]; santriLca: SantriLcaRow[]; nilai: Nilai[]; dokumen: Record<string, Dok>; version: number }
 
 const KEY = 'imtihan:panitia'
-const TABS = ['Ringkasan', 'Peserta', 'Juri', 'Penilaian', 'Guru ngaji', 'Santri LCA', 'Dokumen', 'Susunan panitia', 'Pengaturan'] as const
+const TABS = ['Ringkasan', 'Absensi', 'Peserta', 'Juri', 'Penilaian', 'Guru ngaji', 'Santri LCA', 'Dokumen', 'Susunan panitia', 'Pengaturan'] as const
 
 function useKey() {
   const [key, setKey] = useState<string>(() => {
@@ -1241,6 +1241,265 @@ function Pengaturan({ d, k }: { d: Data; k: string }) {
   )
 }
 
+// ---------- Absensi (registrasi ulang digital) ----------
+type AbsenLog = { id: string; waktu: string; aksi: 'hadir' | 'batal' | 'ditolak'; tipe: 'peserta' | 'panitia' | 'juri'; refId: string; nomor: string; nama: string; via: string; oleh: string; jarak: number | null; akurasi: number | null }
+type AbsenSet = { aktif: boolean; buka: string; tutup: string; lat: number; lng: number; radius: number; lokasi: string }
+type Hadir = { hadir?: boolean; hadirAt?: string; hadirVia?: string; hadirJarak?: number }
+const jamW = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.') : '')
+/** ISO → nilai input datetime-local dalam WIB (UTC+7), dan sebaliknya. */
+const keLokal = (iso: string) => (iso ? new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 16) : '')
+const dariLokal = (v: string) => (v ? `${v}:00+07:00` : '')
+const VIA: Record<string, string> = { lokasi: 'Mandiri (lokasi)', panitia: 'Panitia', juri: 'Dinilai juri' }
+
+function AbsensiTab({ d, k }: { d: Data; k: string }) {
+  const a = (d.settings as PublicSettings & { absensi: AbsenSet }).absensi
+  const [s, setS] = useState({ ...a, buka: keLokal(a.buka), tutup: keLokal(a.tutup) })
+  useEffect(() => setS({ ...a, buka: keLokal(a.buka), tutup: keLokal(a.tutup) }), [a.aktif, a.buka, a.tutup, a.lat, a.lng, a.radius, a.lokasi]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [busy, setBusy] = useState(false)
+  const [grup, setGrup] = useState<'peserta' | 'panitia' | 'juri'>('peserta')
+  const [filter, setFilter] = useState<'semua' | 'hadir' | 'belum'>('semua')
+  const [q, setQ] = useState('')
+  const [lihatLog, setLihatLog] = useState(false)
+  const link = absUrl('/absen')
+  const log = ((d as Data & { absensi?: AbsenLog[] }).absensi ?? []) as AbsenLog[]
+  const juriAktif = d.juri.filter((j) => j.aktif !== false)
+  const kat = new Map(d.settings.kategori.map((x) => [x.kode, x.nama]))
+  const now = Date.now()
+  const status = !a.aktif ? 'Nonaktif' : now < Date.parse(a.buka) ? 'Belum dibuka' : a.tutup && now > Date.parse(a.tutup) ? 'Ditutup' : 'Dibuka'
+
+  const simpan = async (body: Partial<AbsenSet>) => {
+    setBusy(true)
+    try {
+      await api('/api/admin/settings', { method: 'PUT', key: k, body: JSON.stringify({ absensi: body }) })
+      toast.success('Pengaturan registrasi tersimpan')
+    } catch (x) {
+      toast.error((x as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const pakaiLokasiSaya = () => {
+    if (!navigator.geolocation) return toast.error('Browser tidak mendukung lokasi')
+    toast.message('Membaca lokasi HP…')
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setS((x) => ({ ...x, lat: Number(p.coords.latitude.toFixed(7)), lng: Number(p.coords.longitude.toFixed(7)) }))
+        toast.success(`Titik diambil dari HP (akurasi ±${Math.round(p.coords.accuracy)} m). Klik Simpan untuk menerapkan.`)
+      },
+      (e) => toast.error(e.message || 'Lokasi tidak terbaca'),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    )
+  }
+  const tandai = async (tipe: string, id: string, hadir: boolean, nama: string) => {
+    if (!hadir && !window.confirm(`Batalkan kehadiran ${nama}?`)) return
+    try {
+      await api(`/api/admin/absen/${tipe}/${id}`, { method: 'PUT', key: k, body: JSON.stringify({ hadir }) })
+      if (hadir) toast.success(`${nama} ditandai hadir`)
+    } catch (x) {
+      toast.error((x as Error).message)
+    }
+  }
+
+  type Baris = { id: string; nama: string; ket: string; nomor?: string } & Hadir
+  const semua: Record<typeof grup, Baris[]> = {
+    peserta: d.peserta
+      .slice()
+      .sort((x, y) => x.nomor.localeCompare(y.nomor))
+      .map((p) => ({ ...(p as Peserta & Hadir), ket: [kat.get(p.kategori) ?? p.kategori, p.guruNama].filter(Boolean).join(' · ') })),
+    panitia: d.panitia.map((p) => ({ ...(p as Anggota & Hadir), ket: [p.jabatan, p.seksi].filter(Boolean).join(' · ') })),
+    juri: juriAktif.map((j) => ({ ...(j as Juri & Hadir), ket: j.bidang })),
+  }
+  const n = (arr: Baris[]) => arr.filter((x) => x.hadir).length
+  const nq = q.trim().toLowerCase()
+  const rows = semua[grup].filter((x) => (filter === 'semua' ? true : filter === 'hadir' ? x.hadir : !x.hadir) && (!nq || `${x.nomor ?? ''} ${x.nama} ${x.ket}`.toLowerCase().includes(nq)))
+  const perKat = d.settings.kategori.map((c) => {
+    const ps = d.peserta.filter((p) => p.kategori === c.kode)
+    return { ...c, total: ps.length, hadir: ps.filter((p) => p.hadir).length }
+  })
+  const ditolak = log.filter((l) => l.aksi === 'ditolak').length
+
+  return (
+    <div className="grid gap-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ['Peserta hadir', `${n(semua.peserta)} / ${semua.peserta.length}`],
+          ['Panitia hadir', `${n(semua.panitia)} / ${semua.panitia.length}`],
+          ['Juri hadir', `${n(semua.juri)} / ${semua.juri.length}`],
+          ['Status', status],
+        ].map(([l, v]) => (
+          <div key={l} className={`${panelCls} p-5`}>
+            <p className="text-xs uppercase tracking-[0.16em] text-[var(--color-text-muted)]">{l}</p>
+            <p className={`display mt-1 leading-none text-gold-glow ${l === 'Status' ? 'text-[1.6rem]' : 'text-[2.5rem]'}`}>{v}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className={`${panelCls} grid content-start gap-3 p-5 lg:col-span-4`}>
+          <p className="eyebrow">Link registrasi</p>
+          <p className="break-all font-display text-lg font-semibold tracking-[0.04em] text-[var(--color-accent)]">{link.replace(/^https?:\/\//, '')}</p>
+          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(link)}`} alt="Kode QR halaman registrasi ulang" width={200} height={200} className="rounded-lg bg-white p-1" loading="lazy" />
+          <p className="text-xs text-[var(--color-text-muted)]">Cetak/tempel kode QR ini di meja registrasi Lantai 3 dan di pintu masuk.</p>
+          <div className="flex flex-wrap gap-2">
+            <Btn onClick={() => copy(link, 'Link registrasi tersalin')}>
+              <Copy className="h-4 w-4" /> Salin link
+            </Btn>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`Registrasi ulang Imtihan LCA (Ahad, 20 Des 2026 mulai 06.30 WIB) dilakukan lewat HP di lokasi Kancab LCA 3 Cimahi:\n${link}\n\nBuka link saat sudah tiba, cari nama/nomor peserta, ketuk "Daftar ulang sekarang", lalu izinkan akses lokasi.`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              <MessageCircle className="h-4 w-4" /> Bagikan WA
+            </a>
+            <a href={`/api/admin/absensi.csv?key=${encodeURIComponent(k)}`} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              <Download className="h-4 w-4" /> Ekspor CSV
+            </a>
+          </div>
+          <div className="mt-2 border-t border-[var(--color-border-soft)] pt-4">
+            <p className="eyebrow mb-3">Peserta hadir per kategori</p>
+            <ul className="grid gap-3">
+              {perKat.map((c) => (
+                <li key={c.kode}>
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span>{c.nama}</span>
+                    <span className="text-[var(--color-text-muted)]">
+                      {c.hadir} / {c.total}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--color-surface-2)]">
+                    <span className="block h-full bg-[var(--color-success)] transition-all duration-500" style={{ width: `${(c.hadir / Math.max(c.total, 1)) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className={`${panelCls} lg:col-span-8`}>
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-soft)] p-4">
+            {(['peserta', 'panitia', 'juri'] as const).map((g) => (
+              <button key={g} type="button" data-active={grup === g} aria-pressed={grup === g} onClick={() => setGrup(g)} className="chip inline-flex items-center gap-2 capitalize">
+                {g} <span className="text-xs opacity-70">{n(semua[g])}/{semua[g].length}</span>
+              </button>
+            ))}
+            <span className="mx-1 h-6 w-px bg-[var(--color-border-soft)]" aria-hidden />
+            {(['semua', 'hadir', 'belum'] as const).map((f) => (
+              <button key={f} type="button" data-active={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)} className="chip capitalize">
+                {f}
+              </button>
+            ))}
+            <label className="relative ml-auto w-full sm:w-56">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} h-10 pl-9`} placeholder="Cari nama/nomor" aria-label="Cari" />
+            </label>
+          </div>
+          <ul className="max-h-[560px] overflow-y-auto">
+            {rows.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-soft)] px-4 py-2.5 last:border-0">
+                {x.nomor && <span className="w-[60px] shrink-0 font-display text-sm font-semibold text-[var(--color-accent)]">{x.nomor}</span>}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[var(--color-text-primary)]">{x.nama}</p>
+                  <p className="truncate text-xs text-[var(--color-text-muted)]">
+                    {x.ket}
+                    {x.hadir && (
+                      <>
+                        {' · '}
+                        <span className="text-[var(--color-success)]">
+                          {jamW(x.hadirAt) || 'hadir'} {VIA[x.hadirVia ?? ''] ? `· ${VIA[x.hadirVia ?? '']}` : ''}
+                          {x.hadirJarak != null ? ` · ${x.hadirJarak} m` : ''}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <button type="button" onClick={() => tandai(grup, x.id, !x.hadir, x.nama)} aria-pressed={!!x.hadir} className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 text-xs ${x.hadir ? 'border-[oklch(75%_0.15_150_/_0.6)] text-[var(--color-success)]' : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'}`}>
+                  {x.hadir ? <UserCheck className="h-3.5 w-3.5" /> : null}
+                  {x.hadir ? 'Hadir' : 'Tandai hadir'}
+                </button>
+              </li>
+            ))}
+            {!rows.length && <li className="p-8 text-center text-[var(--color-text-muted)]">Tidak ada data.</li>}
+          </ul>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className={`${panelCls} grid content-start gap-3 p-5 lg:col-span-7`}>
+          <p className="eyebrow">Jam & kunci lokasi</p>
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" checked={s.aktif} onChange={(e) => setS({ ...s, aktif: e.target.checked })} className="h-5 w-5 accent-[var(--color-accent)]" />
+            <span>Registrasi digital aktif</span>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Dibuka (WIB)</span>
+              <input type="datetime-local" value={s.buka} onChange={(e) => setS({ ...s, buka: e.target.value })} className={`${inputCls} h-11`} />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Ditutup (WIB)</span>
+              <input type="datetime-local" value={s.tutup} onChange={(e) => setS({ ...s, tutup: e.target.value })} className={`${inputCls} h-11`} />
+            </label>
+            <label className="block text-sm sm:col-span-2">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Nama titik lokasi</span>
+              <input value={s.lokasi} onChange={(e) => setS({ ...s, lokasi: e.target.value })} className={`${inputCls} h-11`} />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Lintang (latitude)</span>
+              <input type="number" step="0.0000001" value={s.lat} onChange={(e) => setS({ ...s, lat: Number(e.target.value) })} className={`${inputCls} h-11`} />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Bujur (longitude)</span>
+              <input type="number" step="0.0000001" value={s.lng} onChange={(e) => setS({ ...s, lng: Number(e.target.value) })} className={`${inputCls} h-11`} />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-[var(--color-text-secondary)]">Radius (meter)</span>
+              <input type="number" min={20} max={2000} value={s.radius} onChange={(e) => setS({ ...s, radius: Number(e.target.value) })} className={`${inputCls} h-11`} />
+            </label>
+            <div className="flex items-end">
+              <a href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noopener noreferrer" className="text-sm text-[var(--color-accent)] underline">
+                Lihat titik di Google Maps
+              </a>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Btn tone="gold" disabled={busy} onClick={() => simpan({ aktif: s.aktif, buka: dariLokal(s.buka), tutup: dariLokal(s.tutup), lokasi: s.lokasi, lat: s.lat, lng: s.lng, radius: s.radius })}>
+              <Save className="h-4 w-4" /> Simpan
+            </Btn>
+            <Btn onClick={pakaiLokasiSaya}>
+              <Crosshair className="h-4 w-4" /> Pakai lokasi HP saya sebagai titik
+            </Btn>
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)]">Registrasi diterima bila HP berada dalam radius dari titik (toleransi GPS dalam gedung ±50 m). Bila sinyal GPS di Lantai 3 lemah, besarkan radius, atau tandai hadir manual dari daftar di atas.</p>
+        </div>
+
+        <div className={`${panelCls} self-start lg:col-span-5`}>
+          <button type="button" onClick={() => setLihatLog((v) => !v)} className="flex w-full items-center justify-between p-5 text-left">
+            <span className="eyebrow">Riwayat registrasi</span>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              {log.length} catatan{ditolak ? ` · ${ditolak} ditolak (di luar lokasi)` : ''} · {lihatLog ? 'Sembunyikan' : 'Lihat'}
+            </span>
+          </button>
+          {lihatLog && (
+            <ul className="max-h-[420px] overflow-y-auto border-t border-[var(--color-border-soft)] text-sm">
+              {log.slice(0, 200).map((l) => (
+                <li key={l.id} className="flex gap-3 border-b border-[var(--color-border-soft)] px-5 py-2 last:border-0">
+                  <span className="w-11 shrink-0 text-[var(--color-text-muted)]">{jamW(l.waktu)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-[var(--color-text-primary)]">{l.nomor ? `${l.nomor} ` : ''}{l.nama}</span>
+                    <span className={`block text-xs ${l.aksi === 'hadir' ? 'text-[var(--color-success)]' : l.aksi === 'ditolak' ? 'text-[var(--color-warning)]' : 'text-[var(--color-text-muted)]'}`}>
+                      {l.aksi === 'hadir' ? 'Hadir' : l.aksi === 'ditolak' ? 'Ditolak, di luar lokasi' : 'Dibatalkan'} · {VIA[l.via] ?? l.via}
+                      {l.oleh ? ` (${l.oleh})` : ''}
+                      {l.jarak != null ? ` · ${l.jarak} m` : ''}
+                      {l.akurasi != null ? ` · akurasi ±${l.akurasi} m` : ''}
+                    </span>
+                  </span>
+                </li>
+              ))}
+              {!log.length && <li className="p-6 text-center text-[var(--color-text-muted)]">Belum ada registrasi.</li>}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Panitia() {
   const [key, setKey] = useKey()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Ringkasan')
@@ -1280,6 +1539,7 @@ export default function Panitia() {
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} data-active={tab === t} onClick={() => setTab(t)} className="chip inline-flex items-center gap-2">
             {t}
+            {t === 'Absensi' && <span className="text-xs opacity-70">{d.peserta.filter((p) => p.hadir).length}</span>}
             {t === 'Peserta' && <span className="text-xs opacity-70">{d.peserta.length}</span>}
             {t === 'Juri' && <span className="text-xs opacity-70">{d.juri.length}</span>}
             {t === 'Penilaian' && <span className="text-xs opacity-70">{d.nilai.length}</span>}
@@ -1289,6 +1549,7 @@ export default function Panitia() {
         ))}
       </div>
       {tab === 'Ringkasan' && <Ringkasan d={d} />}
+      {tab === 'Absensi' && <AbsensiTab d={d} k={key} />}
       {tab === 'Peserta' && <PesertaTab d={d} k={key} kat={d.settings.kategori} />}
       {tab === 'Juri' && <JuriTab d={d} k={key} kat={d.settings.kategori} />}
       {tab === 'Penilaian' && <NilaiTab d={d} k={key} />}

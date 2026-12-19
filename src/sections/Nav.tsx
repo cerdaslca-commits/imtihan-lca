@@ -19,6 +19,7 @@ export const NAV_LINKS = [
 ]
 const MORE_LINKS = [
   { to: '/', label: 'Beranda' },
+  { to: '/absen', label: 'Registrasi ulang' },
   { to: '/hasil', label: 'Papan nilai' },
   { to: '/dokumentasi-2025', label: 'Dokumentasi Ke-7' },
   { to: '/panitia-imtihan', label: 'Panitia' },

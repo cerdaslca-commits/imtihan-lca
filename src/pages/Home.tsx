@@ -12,6 +12,7 @@ import { YT_IMTIHAN, type YtImtihan } from '@/data/medsosImtihan'
 import { YtCard, YtModal } from '@/components/site/YouTube'
 import { Reel } from '@/components/site/Reel'
 import { SEJARAH } from '@/data/sejarah'
+import { AbsenBanner } from '@/components/site/AbsenBanner'
 
 const NAV = [
   { to: '/tentang', icon: BookOpenCheck, t: 'Maksud & tujuan', d: 'Arti Imtihan, latar belakang, dan tujuan diselenggarakannya.' },
@@ -36,6 +37,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <AbsenBanner className="relative z-10 px-5 pt-8 md:px-8" />
 
       <section ref={ref} className="relative py-20 md:py-28" aria-labelledby="maksud-title">
         <motion.div variants={staggerContainer} initial="hidden" animate={inView ? 'show' : 'hidden'} className="mx-auto grid max-w-[1280px] gap-12 px-5 md:px-8 lg:grid-cols-12">

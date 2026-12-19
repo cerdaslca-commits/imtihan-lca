@@ -82,6 +82,20 @@ export const JADWAL = [
   { waktu: '11.30–selesai', acara: 'Pembagian makan siang', pj: 'Sie. Konsumsi', tempat: 'Lantai 3' },
 ]
 
+/**
+ * Registrasi ulang digital (absensi) peserta, panitia, dan juri. Hanya bisa diisi di lokasi:
+ * titik Kancab LCA 3 Cimahi (Google Maps) dengan radius dalam meter. Waktu dalam WIB (+07:00).
+ */
+export const ABSENSI = {
+  aktif: true,
+  buka: '2026-12-20T06:30:00+07:00',
+  tutup: '2026-12-20T15:00:00+07:00',
+  lat: -6.8704542,
+  lng: 107.5248189,
+  radius: 150,
+  lokasi: 'Kancab LCA 3 Cimahi',
+}
+
 export const DONASI = {
   midtrans: 'https://app.midtrans.com/payment-links/13395bc9-6ef2-40d1-a44d-3803b0d2c9d1-et1SQP6o',
   qris: '/media/donasi/qris-lca.webp',
