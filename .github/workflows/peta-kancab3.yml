@@ -1,0 +1,24 @@
+name: Terapkan peta Kancab LCA 3
+on:
+  workflow_dispatch:
+    inputs:
+      patch: { description: URL patch, required: true }
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh, cek, terapkan
+        env:
+          PATCH_URL: ${{ inputs.patch }}
+        run: |
+          set -e
+          curl -fsSL -o /tmp/p.patch "$PATCH_URL"
+          echo "2cc392e9744b0014ea367fe0fc0681a147eba594d7ee16fc2bcf53f316ff6b9c  /tmp/p.patch" | sha256sum -c
+          git apply --index /tmp/p.patch
+          git config user.name "Lembaga Cerdas Al-Qur'an"
+          git config user.email "cerdaslca@gmail.com"
+          git commit -m "Jadwal: peta Google Maps mencari Kancab LCA 3 Cimahi (satu titik kantor)"
+          git push
