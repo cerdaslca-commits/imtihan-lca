@@ -1,0 +1,16 @@
+name: Terapkan registrasi ulang digital
+on:
+  workflow_dispatch:
+    inputs:
+      patch: { description: URL patch, required: true }
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh, cek, terapkan
+        env:
+          PATCH_URL: ${{ inputs.patch }}
+        run: curl -fsSL -o /tmp/p.patch "$PATCH_URL" && echo "3ba63d119d5e7b9e17794c0276ac70db7a41a45f9dd1d8f1201554b810174cba  /tmp/p.patch" | sha256sum -c && git apply --index /tmp/p.patch && git config user.name "Lembaga Cerdas Al-Qur'an" && git config user.email "cerdaslca@gmail.com" && git commit -m "Registrasi ulang digital (absensi) peserta, panitia, juri dengan kunci lokasi Kancab LCA 3 Cimahi, dibuka Ahad 20 Des 2026 06.30 WIB" && git push
