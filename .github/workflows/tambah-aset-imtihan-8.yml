@@ -1,0 +1,44 @@
+name: Tambah aset denah & rundown Imtihan Ke-8
+on:
+  workflow_dispatch:
+    inputs:
+      pdf: { description: URL denah PDF, required: true }
+      xlsx: { description: URL rundown Excel, required: true }
+      lokasi: { description: URL gambar denah lokasi, required: true }
+      kancab: { description: URL gambar denah Kancab 3, required: true }
+permissions:
+  contents: write
+jobs:
+  aset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh & cek berkas
+        env:
+          PDF: ${{ inputs.pdf }}
+          XLSX: ${{ inputs.xlsx }}
+          LOKASI: ${{ inputs.lokasi }}
+          KANCAB: ${{ inputs.kancab }}
+        run: |
+          set -e
+          mkdir -p dokumen public/media
+          curl -fsSL -o dokumen/denah-imtihan-8.pdf "$PDF"
+          curl -fsSL -o dokumen/rundown-imtihan-8.xlsx "$XLSX"
+          curl -fsSL -o public/media/denah-8-lokasi.webp "$LOKASI"
+          curl -fsSL -o public/media/denah-8-kancab3.webp "$KANCAB"
+          cat > /tmp/sums <<'S'
+          25fe17e9e6a90f15e771031bdbff6b257ded9690eae09172272addf38f31bca9  dokumen/denah-imtihan-8.pdf
+          5f9f683984ea1477394b34a85920a3618b2009419c309ba784ec3877e9bc728d  dokumen/rundown-imtihan-8.xlsx
+          cc7d7a4e28528dc3f4319f71b274cb4d71a4c38cf1abfc2ad3ef7bfeac8a5da4  public/media/denah-8-lokasi.webp
+          e30c692feeed86ad4150f7d2f22e374c68652c350f25b89bb8442923466cff51  public/media/denah-8-kancab3.webp
+          S
+          sed -i 's/^ *//' /tmp/sums
+          sha256sum -c /tmp/sums
+          git rm -q --ignore-unmatch dokumen/denah-tempat-imtihan.pdf dokumen/rundown-acara-imtihan.xlsx
+      - name: Commit
+        run: |
+          git config user.name "Lembaga Cerdas Al-Qur'an"
+          git config user.email "cerdaslca@gmail.com"
+          git add dokumen public/media
+          git commit -m "Denah & rundown fiks Imtihan Ke-8 (Kancab LCA 3 Cimahi): PDF, Excel, gambar denah"
+          git push
