@@ -939,8 +939,8 @@ const SLOT_INFO: [string, string, string][] = [
 ]
 const PUBLIK: [string, string][] = [
   ['/dokumen/proposal-haflah-imtihan-8.pdf', 'Proposal Haflah Imtihan Ke-8'],
-  ['/dokumen/rundown-acara-imtihan.xlsx', 'Rundown acara'],
-  ['/dokumen/denah-tempat-imtihan.pdf', 'Denah tempat'],
+  ['/dokumen/rundown-imtihan-8.xlsx', 'Rundown acara Imtihan Ke-8'],
+  ['/dokumen/denah-imtihan-8.pdf', 'Denah lokasi & Kancab 3'],
   ['/dokumen/format-penilaian-tahsin.xlsx', 'Format penilaian Tahsin'],
   ['/dokumen/format-penilaian-tahfizh.pdf', 'Format penilaian Tahfizh'],
   ['/dokumen/pamflet-imtihan-8.jpg', 'Pamflet pendaftaran'],

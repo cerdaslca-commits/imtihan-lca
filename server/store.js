@@ -95,6 +95,27 @@ function migrasiJuri(d) {
   return true
 }
 
+/**
+ * Rundown & denah resmi Imtihan Ke-8 (Kancab LCA 3 Cimahi, Lantai 3 & Lantai 2).
+ * Berjalan sekali saja (ditandai meta.rundownVersi). Susunan acara diganti seluruhnya dengan rundown
+ * fiks dari panitia; tata tertib hanya diganti pada butir yang masih berisi teks lama.
+ */
+const RUNDOWN_VERSI = '2026-12-19-rundown-fiks-padasuka'
+function migrasiRundown(d) {
+  if (d.meta?.rundownVersi === RUNDOWN_VERSI) return false
+  const s = d.settings
+  s.jadwal = structuredClone(JADWAL)
+  const ganti = {
+    'Registrasi ulang di Kancab LCA 3 Cimahi pukul 06.30–07.00 untuk mengisi kehadiran.': TATA_TERTIB[0],
+    'Duduk tertib di tempat yang ditentukan: akhwat di kanan, ikhwan di kiri. Dilarang gaduh; boleh makan asal tidak mengotori tempat.': TATA_TERTIB[1],
+    'Peserta menuju ruang ujian sesuai kategori (Tahsin usia sekolah / Tahsin non sekolah / Tahfizh) sesuai arahan panitia.': TATA_TERTIB[4],
+    'Peserta yang belum dipanggil tetap menunggu di ruang tunggu, dan kembali ke ruang acara setelah selesai ujian.': TATA_TERTIB[6],
+  }
+  if (Array.isArray(s.tataTertib)) s.tataTertib = s.tataTertib.map((t) => ganti[t] ?? t)
+  d.meta = { ...(d.meta || {}), rundownVersi: RUNDOWN_VERSI }
+  return true
+}
+
 export const token = (n = 18) => crypto.randomBytes(n).toString('base64url')
 export const uid = () => crypto.randomBytes(6).toString('hex')
 
@@ -161,12 +182,14 @@ export function load() {
     seedSantri(db)
     const pindah = migrasiLokasi(db)
     const gantiJuri = migrasiJuri(db)
-    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri) writeNow()
+    const rundown = migrasiRundown(db)
+    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri || rundown) writeNow()
   } else {
     db = fresh()
     seedSantri(db)
     db.meta.lokasiVersi = LOKASI_VERSI
     migrasiJuri(db)
+    db.meta.rundownVersi = RUNDOWN_VERSI
     writeNow()
   }
   return db

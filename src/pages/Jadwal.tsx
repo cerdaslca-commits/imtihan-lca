@@ -1,10 +1,28 @@
+import { useState } from 'react'
 import { CalendarDays, Clock, Download, MapPin, Navigation } from 'lucide-react'
 import { useConfig } from '@/lib/api'
 import { PageHeader, panelCls } from '@/components/site/ui'
 import { GlowText, SectionHead } from '@/components/site/Glow'
 import { Countdown } from '@/components/site/Reel'
 
+const DENAH = [
+  { id: 'lokasi', label: 'Denah lokasi & parkir', src: '/media/denah-8-lokasi.webp', ket: 'Rute menuju Kancab LCA 3 Cimahi. Area parkir di Lapang RW, lalu berjalan kaki ke Kancab.' },
+  { id: 'kancab', label: 'Denah Kancab 3 (Lt. 3 & Lt. 2)', src: '/media/denah-8-kancab3.webp', ket: 'Lantai 3: registrasi, panggung (Tahfizh), tempat duduk akhwat & ikhwan, ruang panitia. Lantai 2: ruang ujian Tahsin usia sekolah dan usia non sekolah.' },
+  { id: 'peta', label: 'Google Maps', src: '', ket: 'Peta interaktif alamat Kancab LCA 3 Cimahi.' },
+]
+
+const ALUR = [
+  'Dari area parkir (Lapang RW), seluruh peserta langsung menuju Kancab 3 LCA untuk mengisi format kehadiran.',
+  'Duduk dengan tertib di tempat yang telah ditentukan: akhwat ke arah utara, ikhwan ke arah barat. Boleh makan, tapi jangan sampai mengotori tempat.',
+  'Seluruh peserta wajib mengikuti pembukaan acara Imtihan.',
+  'Peserta dipanggil satu per satu oleh MC. Peserta Tahfizh langsung maju ke depan panggung; peserta Tahsin langsung menuju Lantai 2 dan masuk ke ruangan sesuai kategori (usia sekolah / non sekolah).',
+  'Peserta yang belum dipanggil tetap mengikuti kegiatan bersama MC sambil menunggu giliran, kecuali ada kebutuhan mendesak/syar’i.',
+  'Peserta yang sudah selesai ujian Tahsin kembali ke Lantai 3.',
+  'Seluruh peserta wajib mengikuti penutupan acara Imtihan.',
+]
+
 export default function Jadwal() {
+  const [d, setD] = useState(0)
   const { data: cfg } = useConfig()
   const s = cfg?.settings
   const a = s?.acara
@@ -35,7 +53,7 @@ export default function Jadwal() {
 
       <section className="border-y border-[var(--color-border-soft)] bg-[oklch(10.5%_0.014_168_/_0.7)] py-16">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8">
-          <SectionHead eyebrow="Susunan acara" title="Rangkaian di hari Imtihan" lead="Mengacu pada susunan acara Imtihan Ke-7 dan disesuaikan panitia untuk tahun ini." align="split" />
+          <SectionHead eyebrow="Susunan acara" title="Rangkaian di hari Imtihan" lead="Rundown resmi panitia Imtihan Ke-8 di Kancab LCA 3 Cimahi. Pembukaan, Tahfizh, dan penutupan di Lantai 3; ujian Tahsin di Lantai 2." align="split" />
           <ol className="relative mt-10 grid gap-0 md:ml-4">
             <span aria-hidden className="absolute bottom-3 left-[7px] top-3 w-px bg-gradient-to-b from-[var(--color-accent)] via-[var(--color-primary)] to-transparent md:left-[7px]" />
             {(s?.jadwal ?? []).map((j, i) => (
@@ -52,7 +70,7 @@ export default function Jadwal() {
               </li>
             ))}
           </ol>
-          <a href="/dokumen/rundown-acara-imtihan.xlsx" className="btn-ghost emerald mt-4" download>
+          <a href="/dokumen/rundown-imtihan-8.xlsx" className="btn-ghost emerald mt-4" download>
             <Download className="h-4 w-4" /> Unduh rundown (Excel)
           </a>
         </div>
@@ -60,25 +78,52 @@ export default function Jadwal() {
 
       <section className="mx-auto grid max-w-[1280px] gap-10 px-5 py-16 md:px-8 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <SectionHead eyebrow="Lokasi" title={a?.tempat ?? 'Lokasi acara'} />
+          <SectionHead eyebrow="Lokasi & denah" title={a?.tempat ?? 'Lokasi acara'} />
           <p className="mt-5 text-[var(--color-text-secondary)]">{a?.alamat}.</p>
           {a?.tempat2 ? <p className="mt-2 text-[var(--color-text-secondary)]">{a.tempat2}.</p> : null}
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">Registrasi, pembukaan, ujian Tahsin &amp; Tahfizh, hingga penutupan berlangsung di lokasi ini.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {DENAH.map((x, i) => (
+              <button key={x.id} type="button" data-active={d === i} onClick={() => setD(i)} className="chip">
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-[var(--color-text-muted)]">{DENAH[d].ket}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href={maps} target="_blank" rel="noopener noreferrer" className="btn-ghost">
               <Navigation className="h-4 w-4" /> Buka peta
             </a>
+            <a href="/dokumen/denah-imtihan-8.pdf" target="_blank" rel="noopener noreferrer" className="btn-ghost emerald">
+              <Download className="h-4 w-4" /> Denah (PDF)
+            </a>
+          </div>
+          <div className={`${panelCls} mt-8 p-6`}>
+            <p className="eyebrow">Alur peserta di lokasi</p>
+            <ol className="mt-4 grid gap-3">
+              {ALUR.map((t, i) => (
+                <li key={t} className="flex gap-3">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[oklch(86%_0.14_88_/_0.6)] font-display text-xs font-bold text-[var(--color-accent)]">{i + 1}</span>
+                  <span className="text-sm text-[var(--color-text-secondary)]">{t}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
         <div className="lg:col-span-7">
-          {embed && (
-            <iframe
-              title={`Peta ${a?.tempat ?? 'lokasi'}`}
-              src={embed}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="h-[420px] w-full rounded-[16px] border border-[var(--color-border-soft)]"
-            />
+          {DENAH[d].src ? (
+            <a href={DENAH[d].src} target="_blank" rel="noopener noreferrer" title="Buka denah ukuran penuh">
+              <img key={DENAH[d].id} src={DENAH[d].src} alt={DENAH[d].label} className="mx-auto max-h-[85vh] w-auto rounded-[16px] border border-[var(--color-border-soft)] bg-white p-2" />
+            </a>
+          ) : (
+            embed && (
+              <iframe
+                title={`Peta ${a?.tempat ?? 'lokasi'}`}
+                src={embed}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-[520px] w-full rounded-[16px] border border-[var(--color-border-soft)]"
+              />
+            )
           )}
         </div>
       </section>

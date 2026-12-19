@@ -124,7 +124,7 @@ export default function Kepesertaan() {
           <div className={`${panelCls} p-6`}>
             <p className="eyebrow">04 · Alur peserta</p>
             <ol className="mt-4 grid gap-4">
-              {['Penuhi 4 syarat dan siapkan video Surat Maryam 1–5.', 'Isi formulir pendaftaran; nomor peserta dan link kartu langsung terbit.', 'Panitia memverifikasi rujukan guru ngaji dan video.', 'Hadir pukul 06.30 di Masjid Jami Baiturrahman PSA untuk registrasi ulang.', 'Diuji dewan juri; nilai muncul otomatis di kartu peserta.'].map((t, i) => (
+              {['Penuhi 4 syarat dan siapkan video Surat Maryam 1–5.', 'Isi formulir pendaftaran; nomor peserta dan link kartu langsung terbit.', 'Panitia memverifikasi rujukan guru ngaji dan video.', 'Hadir pukul 06.30 di Kancab LCA 3 Cimahi (Lantai 3) untuk registrasi ulang.', 'Diuji dewan juri; nilai muncul otomatis di kartu peserta.'].map((t, i) => (
                 <li key={t} className="flex gap-3">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[oklch(86%_0.14_88_/_0.6)] font-display text-sm font-bold text-[var(--color-accent)]">{i + 1}</span>
                   <span className="text-[var(--color-text-secondary)]">{t}</span>

@@ -36,13 +36,13 @@ export const SYARAT = [
 export const BENEFIT = ['Sertifikat gratis untuk seluruh peserta.', 'Hadiah (free gift) untuk para juara.']
 
 export const TATA_TERTIB = [
-  'Registrasi ulang di Kancab LCA 3 Cimahi pukul 06.30–07.00 untuk mengisi kehadiran.',
-  'Duduk tertib di tempat yang ditentukan: akhwat di kanan, ikhwan di kiri. Dilarang gaduh; boleh makan asal tidak mengotori tempat.',
+  'Dari area parkir (Lapang RW), seluruh peserta langsung menuju Kancab LCA 3 Cimahi untuk registrasi ulang (mengisi kehadiran) pukul 06.30–07.00 di Lantai 3.',
+  'Duduk tertib di tempat yang ditentukan: akhwat ke arah utara, ikhwan ke arah barat. Dimohon tertib; boleh makan asal tidak mengotori tempat.',
   'Seluruh peserta wajib mengikuti pembukaan dan penutupan acara.',
   'Peserta hadir di ruang tunggu 15 menit sebelum giliran, lalu dipanggil sesuai nomor urut.',
-  'Peserta menuju ruang ujian sesuai kategori (Tahsin usia sekolah / Tahsin non sekolah / Tahfizh) sesuai arahan panitia.',
+  'Peserta dipanggil satu per satu oleh MC. Peserta Tahfizh langsung maju ke depan panggung (Lantai 3); peserta Tahsin langsung menuju Lantai 2 dan masuk ke ruang ujian sesuai kategori (usia sekolah / non sekolah).',
   'Peserta yang tidak hadir setelah 3 kali dipanggil akan dipanggil di urutan terakhir; bila tetap tidak hadir dinyatakan gugur.',
-  'Peserta yang belum dipanggil tetap menunggu di ruang tunggu, dan kembali ke ruang acara setelah selesai ujian.',
+  'Peserta yang belum dipanggil tetap mengikuti kegiatan bersama MC di Lantai 3 sambil menunggu giliran, kecuali ada kebutuhan mendesak/syar’i. Peserta yang sudah selesai ujian Tahsin kembali ke Lantai 3.',
 ]
 
 export const KONTEN = {
@@ -60,20 +60,26 @@ export const KONTEN = {
   ],
 }
 
+// Rundown resmi Imtihan Ke-8 (Rundown Fiks Imtihan Padasuka, Kancab LCA 3 Cimahi).
 export const JADWAL = [
-  { waktu: '06.30–07.00', acara: 'Registrasi peserta (pengondisian)', pj: 'Resepsionis', tempat: 'Kancab 3' },
-  { waktu: '07.00–07.10', acara: 'Pembukaan', pj: 'MC', tempat: 'Kancab 3' },
-  { waktu: '07.10–07.15', acara: 'Pembacaan ayat suci Al-Qur’an', pj: 'Qari', tempat: 'Kancab 3' },
-  { waktu: '07.15–07.35', acara: 'Sambutan: Ketua Panitia, Ketua Yayasan Al-Kalam, DKM, dan tokoh setempat', pj: 'MC', tempat: 'Kancab 3' },
-  { waktu: '07.35–07.40', acara: 'Door prize untuk peserta yang pertama hadir', pj: 'MC', tempat: 'Kancab 3' },
-  { waktu: '07.40–08.00', acara: 'Perkenalan santri (tayangan video)', pj: 'Operator/MC', tempat: 'Kancab 3' },
-  { waktu: '08.00–08.10', acara: 'Pengondisian peserta Imtihan', pj: 'MC & juri', tempat: 'Kancab 3' },
-  { waktu: '08.10–10.50', acara: 'Imtihan Tahsin (usia sekolah & non sekolah) dan Imtihan Tahfizh', pj: 'Dewan juri', tempat: 'Kancab 3' },
-  { waktu: '10.50–11.00', acara: 'Door prize: menjawab pertanyaan & testimoni', pj: 'MC', tempat: 'Kancab 3' },
-  { waktu: '11.00–11.30', acara: 'Pembagian hadiah juara 1–3 setiap kategori', pj: 'Pembina & Ketua Yayasan', tempat: 'Kancab 3' },
-  { waktu: '11.30–11.40', acara: 'Pembagian sertifikat seluruh peserta', pj: 'Ketua Yayasan', tempat: 'Kancab 3' },
-  { waktu: '11.40–11.50', acara: 'Foto bersama', pj: 'Seluruh hadirin', tempat: 'Kancab 3' },
-  { waktu: '11.50–selesai', acara: 'Doa khotmil Qur’an dan penutup', pj: 'MC', tempat: 'Kancab 3' },
+  { waktu: '06.30–07.00', acara: 'Registrasi peserta (pengondisian)', pj: 'Resepsionis (Nurcil & Sari)', tempat: 'Lantai 3' },
+  { waktu: '07.00–07.10', acara: 'Pembukaan', pj: 'MC (Salma & Nuri)', tempat: 'Lantai 3' },
+  { waktu: '07.10–07.15', acara: 'Pembacaan ayat suci Al-Qur’an', pj: 'Aji Mulki Robbani', tempat: 'Lantai 3' },
+  { waktu: '07.15–07.20', acara: 'Sambutan Ketua Panitia Imtihan', pj: 'Ihsan Fatahillah', tempat: 'Lantai 3' },
+  { waktu: '07.20–07.25', acara: 'Sambutan Ketua Yayasan Al-Kalam', pj: 'Acep Ahmad Pauji', tempat: 'Lantai 3' },
+  { waktu: '07.30–07.35', acara: 'Door prize untuk peserta yang pertama hadir', pj: 'MC', tempat: 'Lantai 3' },
+  { waktu: '07.35–08.45', acara: 'Pengondisian peserta Imtihan', pj: 'MC & juri', tempat: 'Lantai 3' },
+  { waktu: '08.45–11.00', acara: 'Pelaksanaan Imtihan Tahfizh', pj: 'MC & juri', tempat: 'Lantai 3 (panggung)' },
+  { waktu: '08.45–11.00', acara: 'Pelaksanaan Imtihan Tahsin usia sekolah dan non sekolah', pj: 'MC & juri', tempat: 'Lantai 2' },
+  { waktu: '08.45–11.00', acara: 'Door prize untuk peserta yang berhasil menjawab pertanyaan', pj: 'MC', tempat: 'Lantai 2' },
+  { waktu: '08.45–11.00', acara: 'Door prize bagi peserta yang memberikan testimoni', pj: 'MC', tempat: 'Lantai 2' },
+  { waktu: '11.00–11.15', acara: 'Pembagian hadiah juara: Tahfizh terbaik 1–3 usia sekolah', pj: 'Ihsan Fatahillah (Ketua Panitia)', tempat: 'Lantai 3' },
+  { waktu: '11.00–11.15', acara: 'Pembagian hadiah juara: Tahsin terbaik 1–3 usia sekolah', pj: 'Acep Ahmad Pauji (Ketua Yayasan LCA)', tempat: 'Lantai 3' },
+  { waktu: '11.00–11.15', acara: 'Pembagian hadiah juara: Tahsin terbaik 1–3 usia non sekolah', pj: 'Kushendratmo (Pembina LCA) / Evi D. (Ketua Depkip)', tempat: 'Lantai 3' },
+  { waktu: '11.15–11.30', acara: 'Pembagian sertifikat', pj: 'Acep Ahmad Pauji (Ketua Yayasan LCA)', tempat: 'Lantai 3' },
+  { waktu: '11.30–selesai', acara: 'Doa khotmil Qur’an dan penutupan', pj: 'MC', tempat: 'Lantai 3' },
+  { waktu: '11.30–selesai', acara: 'Sesi foto bersama', pj: 'Seluruh hadirin', tempat: 'Lantai 3' },
+  { waktu: '11.30–selesai', acara: 'Pembagian makan siang', pj: 'Sie. Konsumsi', tempat: 'Lantai 3' },
 ]
 
 export const DONASI = {
