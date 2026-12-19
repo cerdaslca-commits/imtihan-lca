@@ -29,7 +29,8 @@ export default function Jadwal() {
   const cari = a ? `${a.tempat}, ${a.alamat}` : ''
   const mapsUrl = (a as { mapsUrl?: string } | undefined)?.mapsUrl
   const maps = a ? mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cari)}` : '#'
-  const embed = a ? `https://www.google.com/maps?q=${encodeURIComponent(a.alamat)}&output=embed` : ''
+  // Cari nama tempat (terdaftar di Google Maps) agar peta menampilkan satu titik kantor, bukan hasil pencarian alamat.
+  const embed = a ? `https://www.google.com/maps?q=${encodeURIComponent(a.tempat || a.alamat)}&output=embed` : ''
   return (
     <>
       <PageHeader eyebrow={`Jadwal · ${a?.nama ?? ''}`} title="Kapan dan di mana" lead={a ? `${a.tanggalTeks}, pukul ${a.jam}. ${a.kapasitas}.` : ''}>
