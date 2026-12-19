@@ -63,6 +63,38 @@ function migrasiLokasi(d) {
   return true
 }
 
+/**
+ * Ganti juri: Akbar Wandani dihapus, diganti Kusnadi, S.Pd. (kategori & bidang sama).
+ * Berjalan sekali saja (ditandai meta.juriVersi). Nilai Akbar yang hanya ada pada santri uji coba
+ * ("Santri Testing") ikut dihapus; bila ada nilai pada santri sungguhan, Akbar dinonaktifkan
+ * dan disembunyikan saja supaya nilai itu tidak hilang.
+ */
+const JURI_VERSI = '2026-12-19-kusnadi-ganti-akbar'
+function migrasiJuri(d) {
+  if (d.meta?.juriVersi === JURI_VERSI) return false
+  d.juri ||= []
+  d.nilai ||= []
+  const i = d.juri.findIndex((j) => /^akbar wandani/i.test(String(j.nama || '').trim()))
+  const sudahAda = d.juri.some((j) => /^kusnadi\b/i.test(String(j.nama || '').trim()))
+  const lama = i >= 0 ? d.juri[i] : null
+  const baru = { id: uid(), token: token(), nama: 'Kusnadi, S.Pd.', hp: '', foto: '', bio: '', bidang: lama?.bidang || 'Juri Tajwid', kategori: lama?.kategori?.length ? [...lama.kategori] : ['TS', 'TN'], tampil: true, aktif: true, createdAt: new Date().toISOString() }
+  if (lama) {
+    const pesertaUji = new Set((d.peserta || []).filter((p) => /test/i.test(p.nama || '')).map((p) => p.id))
+    const nilaiLama = d.nilai.filter((n) => n.juriId === lama.id)
+    if (nilaiLama.every((n) => pesertaUji.has(n.pesertaId))) {
+      d.nilai = d.nilai.filter((n) => n.juriId !== lama.id)
+      d.juri.splice(i, 1, ...(sudahAda ? [] : [baru]))
+    } else {
+      lama.aktif = false
+      lama.tampil = false
+      lama.token = token()
+      if (!sudahAda) d.juri.splice(i + 1, 0, baru)
+    }
+  } else if (!sudahAda) d.juri.push(baru)
+  d.meta = { ...(d.meta || {}), juriVersi: JURI_VERSI }
+  return true
+}
+
 export const token = (n = 18) => crypto.randomBytes(n).toString('base64url')
 export const uid = () => crypto.randomBytes(6).toString('hex')
 
@@ -128,11 +160,13 @@ export function load() {
     const sebelum = db.meta.santriVersi
     seedSantri(db)
     const pindah = migrasiLokasi(db)
-    if (db.meta.santriVersi !== sebelum || pindah) writeNow()
+    const gantiJuri = migrasiJuri(db)
+    if (db.meta.santriVersi !== sebelum || pindah || gantiJuri) writeNow()
   } else {
     db = fresh()
     seedSantri(db)
     db.meta.lokasiVersi = LOKASI_VERSI
+    migrasiJuri(db)
     writeNow()
   }
   return db
