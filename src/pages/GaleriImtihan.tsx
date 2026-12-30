@@ -11,7 +11,21 @@ const photos = [
   [5,'Santri berkalung medali berfoto bersama pendamping'],
 ] as const
 const image = (n:number,large=false) => `/media/imtihan-8/${large?'besar':'pratinjau'}/imtihan-0${n}.webp`
+const posts = [
+ ['YouTube Shorts','https://youtube.com/shorts/20JA7oGVRRA?si=iPEUa1BB1PsIMilv'],
+ ['Instagram','https://www.instagram.com/lembagacerdasalquran/reel/DhK9RGhSMY6/'],
+ ['Facebook','https://www.facebook.com/share/r/1AvdbCWESk/'],
+ ['TikTok','https://www.tiktok.com/@lembagacerdasalquran23/video/7721543618841955636?is_from_webapp=1&sender_device=pc'],
+] as const
 const css = `
+#galeri-imtihan .posts8{margin-top:32px;border-top:1px solid #ebce8838;padding-top:24px}
+#galeri-imtihan .posts8 h3{font:normal clamp(21px,3vw,30px)/1.3 Georgia,serif;color:inherit;margin:0 0 16px}
+#galeri-imtihan .posts8 div{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#galeri-imtihan .posts8 a{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:48px;border:1px solid #ebce8855;border-radius:12px;background:#10352d;color:#fff5dd;font-size:15px;text-decoration:none}
+#galeri-imtihan .posts8 span{color:var(--g)}
+#galeri-imtihan .posts8 a:is(:hover,:focus-visible){outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:760px){#galeri-imtihan .posts8 div{grid-template-columns:repeat(2,1fr)}#galeri-imtihan .posts8 a{padding:10px;font-size:13px}}
+
 #galeri-imtihan{background:#071b18;color:#f8f4e6;padding:clamp(36px,6vw,88px) 5%;scroll-margin-top:80px;font:16px/1.5 system-ui,sans-serif;--g:#ebce88}
 #galeri-imtihan *{box-sizing:border-box}
 #galeri-imtihan .wrap8{max-width:1110px;margin:auto}
@@ -67,7 +81,11 @@ export default function GaleriImtihan(){
   <div className="layout8"><div><button className="stage8" aria-label={'Perbesar: '+alt} onClick={()=>zoom(idx)}>
    <img loading="lazy" src={image(id)} alt={alt}/>{seen&&<img key={id} src={image(id,true)} alt=""/>}<span className="zoom8">⤢ Perbesar</span>
   </button>{controls()}</div>
-  <div className="grid8">{photos.map(([n,label],i)=><button key={n} aria-current={idx===i} onClick={()=>zoom(i)}><img src={image(n)} loading="lazy" alt={label}/></button>)}</div></div></div>
+  <div className="grid8">{photos.map(([n,label],i)=><button key={n} aria-current={idx===i} onClick={()=>zoom(i)}><img src={image(n)} loading="lazy" alt={label}/></button>)}</div></div>
+  <nav className="posts8" aria-labelledby="sosial8">
+   <h3 id="sosial8">Tonton Imtihan Ke-8 di media sosial LCA</h3>
+   <div>{posts.map(([name,url])=><a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Tonton Imtihan Ke-8 di ${name} (tab baru)`}>{name}<span aria-hidden="true">↗</span></a>)}</div>
+  </nav></div>
   <dialog ref={modal} aria-label="Foto Imtihan" onClose={()=>expand(false)}>
    <button className="close8" aria-label="Tutup" onClick={()=>modal.current?.close()}>×</button>
    <div className="full8" onTouchStart={e=>{start.current=e.touches[0]!.clientX}} onTouchEnd={e=>{const d=e.changedTouches[0]!.clientX-start.current;if(Math.abs(d)>45)go(idx+(d<0?1:-1))}}>{open&&<img src={image(id,true)} alt={alt}/>}</div>

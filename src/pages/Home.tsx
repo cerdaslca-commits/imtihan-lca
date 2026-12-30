@@ -36,8 +36,8 @@ export default function Home() {
 
   return (
     <>
-      <Hero />
       <GaleriImtihan />
+      <Hero />
 
       <section ref={ref} className="relative py-20 md:py-28" aria-labelledby="maksud-title">
         <motion.div variants={staggerContainer} initial="hidden" animate={inView ? 'show' : 'hidden'} className="mx-auto grid max-w-[1280px] gap-12 px-5 md:px-8 lg:grid-cols-12">
