@@ -8,12 +8,9 @@ import { Link } from '@/lib/router'
 import { easeOut } from '@/lib/motion'
 import { LiveDot, Notice, Spinner, StatusBadge, panelCls } from '@/components/site/ui'
 import { rememberPeserta } from '@/pages/Daftar'
-import { AbsenTombol } from '@/components/site/AbsenTombol'
-import { jamWib, type AbsenStatus } from '@/lib/absen'
 
 type Resp = {
-  peserta: SantriPublic & { id: string; hp: string; wali: string; materi: string; videoLink: string; videoViaWa: boolean; verifikasi: boolean; createdAt: string; hadirAt?: string; hadirVia?: string }
-  absenStatus?: AbsenStatus
+  peserta: SantriPublic & { id: string; hp: string; wali: string; materi: string; videoLink: string; videoViaWa: boolean; verifikasi: boolean; createdAt: string }
   rekap: Rekap
   rank: number | null
   totalDinilai: number
@@ -25,7 +22,7 @@ type Resp = {
 const TONE: Record<string, string> = { huruf: 'oklch(80% 0.15 162)', harakat: 'oklch(78% 0.11 215)', mad: 'oklch(84% 0.13 125)', tajwid: 'oklch(86% 0.14 88)', hafalan: 'oklch(74% 0.15 40)' }
 
 export default function KartuPeserta({ token }: { token: string }) {
-  const { data, error, loading, online, reload } = useLiveQuery<Resp>(`/api/kartu/${token}`)
+  const { data, error, loading, online } = useLiveQuery<Resp>(`/api/kartu/${token}`)
   const { data: cfg } = useConfig()
   const [copied, setCopied] = useState(false)
 
@@ -88,7 +85,7 @@ export default function KartuPeserta({ token }: { token: string }) {
                 ['Guru ngaji', p.guru],
                 [p.sekolah ? 'Sekolah' : 'Kecamatan', p.sekolah || p.kecamatan],
                 ...(p.materi ? [['Materi', p.materi]] : []),
-                ['Kehadiran', p.hadir ? `Sudah hadir${p.hadirAt ? ` · ${jamWib(p.hadirAt)} WIB` : ''}` : 'Belum daftar ulang'],
+                ['Kehadiran', p.hadir ? 'Sudah hadir' : 'Belum hadir'],
                 ['Berkas', p.verifikasi ? 'Terverifikasi panitia' : 'Menunggu verifikasi'],
               ].map(([k, v]) => (
                 <div key={k}>
@@ -108,7 +105,6 @@ export default function KartuPeserta({ token }: { token: string }) {
               )}
             </div>
             <div className="mt-6 flex flex-wrap gap-2 print:hidden">
-              <AbsenTombol tipe="peserta" token={token} hadir={p.hadir} hadirAt={p.hadirAt} status={data.absenStatus} onDone={reload} />
               <button
                 type="button"
                 className="btn-ghost !min-h-[44px] !px-4"

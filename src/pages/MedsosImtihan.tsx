@@ -11,7 +11,7 @@ import { sosialOf } from '@/data/sosial'
 import { CARI_IMTIHAN, TAGAR_IMTIHAN, YT_IMTIHAN, embedOf, platformOf, type YtImtihan } from '@/data/medsosImtihan'
 
 const AKUN: { key: string; handle: string; isi: string }[] = [
-  { key: 'youtube', handle: '@cerdaslca', isi: `${YT_IMTIHAN.length} video Imtihan, dari Imtihan Ke-2 (2020) hingga Ke-7 (2025).` },
+  { key: 'youtube', handle: '@cerdaslca', isi: `${YT_IMTIHAN.length} video Imtihan, dari Imtihan Ke-2 (2020) hingga Ke-8 (2026).` },
   { key: 'tiktok', handle: '@lembagacerdasalquran23', isi: 'Ikuti untuk kabar dan cuplikan Imtihan dalam video pendek.' },
   { key: 'instagram', handle: '@lembagacerdasalquran', isi: 'Ikuti untuk pamflet pendaftaran, foto, dan reels Haflah Imtihan.' },
   { key: 'facebook', handle: 'Lembaga Cerdas Al-Qur’an', isi: 'Ikuti untuk kabar kegiatan LCA, termasuk Imtihan, bagi keluarga santri.' },
@@ -23,7 +23,7 @@ export default function MedsosImtihan() {
   const [play, setPlay] = useState<YtImtihan | null>(null)
   const [tahun, setTahun] = useState('semua')
   const tahunList = useMemo(() => [...new Set(YT_IMTIHAN.map((v) => v.tahun))].sort().reverse(), [])
-  const list = YT_IMTIHAN.filter((v) => tahun === 'semua' || v.tahun === tahun).sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+  const list = YT_IMTIHAN.filter((v) => tahun === 'semua' || v.tahun === tahun).sort((a, b) => b.tahun.localeCompare(a.tahun) || b.tanggal.localeCompare(a.tanggal))
 
   return (
     <>

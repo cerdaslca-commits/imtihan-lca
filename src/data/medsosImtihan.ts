@@ -13,6 +13,8 @@ export const YT_IMTIHAN: YtImtihan[] = [
   { id: 'iausNkZByZM', judul: 'Inilah pemenang ujian tahun 2024', tanggal: '2025-01-19', tahun: '2024', ke: 'Ke-6', durasi: 532, ket: 'Tahun 2024 LCA untuk pertama kalinya juga mengadakan Imtihan Tahfidz Juz 30 yang terbuka untuk umum.' },
   { id: 'CYDW4Pap-Ck', judul: 'Alhamdulillah Imtihan Ke-7 berjalan lancar', tanggal: '2025-12-22', tahun: '2025', ke: 'Ke-7', durasi: 51, short: true },
   { id: 'CU8Py9LB4RA', judul: 'Imtihan Ke-7: semangatnya tak pernah surut', tanggal: '2025-12-28', tahun: '2025', ke: 'Ke-7', durasi: 308, ket: 'Imtihan Tahsin & Tahfidz Juz 30 ke-7 selesai dengan lancar. Terima kasih untuk panitia, peserta, dan para donatur.' },
+  // Tanggal unggah dan durasi belum dikonfirmasi.
+  { id: '20JA7oGVRRA', judul: 'Haflah Imtihan Ke-8 · 2026', tanggal: '', tahun: '2026', ke: 'Ke-8', durasi: 0, short: true, ket: '20 Desember 2026 · Kancab LCA 3 Cimahi' },
 ]
 
 export const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`

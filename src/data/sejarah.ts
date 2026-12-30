@@ -115,7 +115,7 @@ export const SEJARAH: Tahun[] = [
     judul: 'Haflah Imtihan Ke-8',
     ke: 'Ke-8',
     tanggal: 'Ahad, 20 Desember 2026',
-    tempat: 'Kancab LCA 3 Cimahi',
+    tempat: 'Kantor Cabang 2 LCA Katapang',
     tema: "Generasi Al-Qur'an Milenial, Generasi Pilihan Handal",
     ringkas: 'Imtihan Tahsin & Tahfidz kembali digelar. Kali ini Tahfidz Juz 30 terbuka untuk umum, pendaftaran dan penilaian juri berjalan langsung lewat web ini.',
     media: [{ type: 'img', src: M + 'pamflet-imtihan-8.webp', alt: 'Pamflet Imtihan Ke-8' }],

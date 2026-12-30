@@ -41,13 +41,13 @@ export function YtCard({ v, onPlay }: { v: YtImtihan; onPlay: () => void }) {
           {v.ke && <span className="rounded bg-[var(--color-accent)] px-1.5 py-0.5 font-display text-xs font-bold uppercase text-[var(--color-on-accent)]">Imtihan {v.ke}</span>}
           {v.short && <span className="rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">Shorts</span>}
         </span>
-        <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-xs tabular-nums text-white">{fmtDur(v.durasi)}</span>
+        {v.durasi > 0 && <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-xs tabular-nums text-white">{fmtDur(v.durasi)}</span>}
       </button>
       <div className="p-4">
         <p className="font-medium leading-snug text-[var(--color-text-primary)]">
           <GlowText text={v.judul} />
         </p>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">Diunggah {fmtTgl(v.tanggal)}</p>
+        {v.tanggal && <p className="mt-1 text-xs text-[var(--color-text-muted)]">Diunggah {fmtTgl(v.tanggal)}</p>}
         {v.ket && <p className="mt-2 text-sm leading-snug text-[var(--color-text-secondary)]">{v.ket}</p>}
       </div>
     </motion.article>
