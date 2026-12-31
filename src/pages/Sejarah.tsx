@@ -1,3 +1,4 @@
+import GaleriImtihan from './GaleriImtihan'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion'
@@ -122,7 +123,11 @@ export default function Sejarah() {
                         </div>
                       </div>
                     )}
-                    {vids.length > 0 && (
+                    {y.tahun === '2026' && utama ? (
+                      <button type="button" className="btn-ghost mt-6" onClick={() => setYt(utama)}>
+                        <Play className="h-4 w-4" /> Tonton video Imtihan Ke-8
+                      </button>
+                    ) : vids.length > 0 && (
                       <div className={`mt-5 flex flex-wrap items-center gap-2 ${kiri ? 'md:justify-end' : ''}`}>
                         <span className="text-xs uppercase tracking-[0.14em] text-[var(--color-text-muted)]">Di YouTube LCA</span>
                         {vids.map((v) => (
@@ -142,7 +147,9 @@ export default function Sejarah() {
                     )}
                   </motion.div>
                   <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.7, ease: easeOut }} className={kiri ? 'md:order-2' : 'md:order-1'}>
-                    {y.tahun === '2024' ? (
+                    {y.tahun === '2026' ? (
+                      <GaleriImtihan compact />
+                    ) : y.tahun === '2024' ? (
                       <button type="button" onClick={() => setPlay(true)} className="group relative block aspect-video w-full overflow-hidden rounded-[18px] border border-[var(--color-border-soft)]" aria-label="Putar video Haflah Imtihan 2024">
                         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_70%_at_50%_50%,oklch(30%_0.08_60),var(--color-bg-deep))]" />
                         <div aria-hidden className="geo-pattern absolute inset-0 opacity-70" />

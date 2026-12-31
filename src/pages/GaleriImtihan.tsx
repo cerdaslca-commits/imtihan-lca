@@ -1,17 +1,21 @@
 import { useState, useEffect, useRef } from 'react'
 
-const photos = [
-  [2,'Para penerima penghargaan bersama keluarga di panggung Imtihan'],
-  [8,'Santri membaca Al-Qur’an di hadapan penguji'],
-  [6,'Penguji menyimak bacaan santri'],
-  [7,'Peserta ujian membaca dengan mikrofon'],
-  [1,'Penyerahan piagam dan piala'],
-  [3,'Santri berpeci menerima piagam dan piala'],
-  [4,'Santri berkerudung biru muda menunjukkan piagam dan piala'],
-  [5,'Santri berkalung medali berfoto bersama pendamping'],
+import { photos, image } from '@/data/fotoImtihan8'
+const posts = [
+ ['YouTube Shorts','https://youtube.com/shorts/20JA7oGVRRA?si=iPEUa1BB1PsIMilv'],
+ ['Instagram','https://www.instagram.com/lembagacerdasalquran/reel/DhK9RGhSMY6/'],
+ ['Facebook','https://www.facebook.com/share/r/1AvdbCWESk/'],
+ ['TikTok','https://www.tiktok.com/@lembagacerdasalquran23/video/7721543618841955636?is_from_webapp=1&sender_device=pc'],
 ] as const
-const image = (n:number,large=false) => `/media/imtihan-8/${large?'besar':'pratinjau'}/imtihan-0${n}.webp`
 const css = `
+#galeri-imtihan .posts8{margin-top:32px;border-top:1px solid #ebce8838;padding-top:24px}
+#galeri-imtihan .posts8 h3{font:normal clamp(21px,3vw,30px)/1.3 Georgia,serif;color:inherit;margin:0 0 16px}
+#galeri-imtihan .posts8 div{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#galeri-imtihan .posts8 a{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:48px;border:1px solid #ebce8855;border-radius:12px;background:#10352d;color:#fff5dd;font-size:15px;text-decoration:none}
+#galeri-imtihan .posts8 span{color:var(--g)}
+#galeri-imtihan .posts8 a:is(:hover,:focus-visible){outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:760px){#galeri-imtihan .posts8 div{grid-template-columns:repeat(2,1fr)}#galeri-imtihan .posts8 a{padding:10px;font-size:13px}}
+
 #galeri-imtihan{background:#071b18;color:#f8f4e6;padding:clamp(36px,6vw,88px) 5%;scroll-margin-top:80px;font:16px/1.5 system-ui,sans-serif;--g:#ebce88}
 #galeri-imtihan *{box-sizing:border-box}
 #galeri-imtihan .wrap8{max-width:1110px;margin:auto}
@@ -36,8 +40,14 @@ const css = `
 #galeri-imtihan .close8{align-self:flex-end;flex-shrink:0}
 #galeri-imtihan .full8{flex:1;width:100%;position:relative}
 @media(max-width:760px){#galeri-imtihan .layout8{display:block}#galeri-imtihan .grid8{grid-template-columns:repeat(4,1fr);gap:9px;margin-top:22px}#galeri-imtihan .grid8 button{aspect-ratio:1}}
+#galeri-imtihan.compact8{padding:0;background:transparent}
+#galeri-imtihan.compact8 .layout8{display:block}
+#galeri-imtihan.compact8 .grid8{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+#galeri-imtihan.compact8 .grid8 button{aspect-ratio:1.2;width:100%}
+#galeri-imtihan.compact8 h2{font-size:26px;margin:6px 0 16px}
+#galeri-imtihan.compact8 .tag8{display:none}
 `
-export default function GaleriImtihan(){
+export default function GaleriImtihan({ compact = false }: { compact?: boolean }){
  const [idx,select]=useState(0)
  const [play,setPlay]=useState(()=>typeof window!=='undefined'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
  const [seen,show]=useState(false)
@@ -62,12 +72,16 @@ export default function GaleriImtihan(){
   {!full&&<button aria-label={play?'Jeda slideshow':'Putar slideshow'} onClick={()=>setPlay(!play)}><span style={{fontSize:15}}>{play?'Ⅱ':'▶'}</span></button>}
   <button aria-label="Foto berikutnya" onClick={()=>go(idx+1)}>→</button>
  </div>}
- return <section id="galeri-imtihan" ref={root} aria-labelledby="judul8" onKeyDown={e=>{if(e.key==='ArrowLeft')go(idx-1);if(e.key==='ArrowRight')go(idx+1)}}>
-  <style>{css}</style><div className="wrap8"><div className="tag8">Dokumentasi · Imtihan Ke-8</div><h2>Dari ujian hingga penghargaan</h2>
+ return <section id="galeri-imtihan" className={compact ? "compact8" : undefined} ref={root} aria-labelledby="judul8" onKeyDown={e=>{if(e.key==='ArrowLeft')go(idx-1);if(e.key==='ArrowRight')go(idx+1)}}>
+  <style>{css}</style><div className="wrap8"><div className="tag8">Dokumentasi · Imtihan Ke-8 · 2026</div><h2>{compact ? 'Galeri foto' : 'Dari ujian hingga penghargaan'}</h2>
   <div className="layout8"><div><button className="stage8" aria-label={'Perbesar: '+alt} onClick={()=>zoom(idx)}>
    <img loading="lazy" src={image(id)} alt={alt}/>{seen&&<img key={id} src={image(id,true)} alt=""/>}<span className="zoom8">⤢ Perbesar</span>
   </button>{controls()}</div>
-  <div className="grid8">{photos.map(([n,label],i)=><button key={n} aria-current={idx===i} onClick={()=>zoom(i)}><img src={image(n)} loading="lazy" alt={label}/></button>)}</div></div></div>
+  <div className="grid8">{photos.map(([n,label],i)=><button key={n} aria-current={idx===i} onClick={()=>zoom(i)}><img src={image(n)} loading="lazy" alt={label}/></button>)}</div></div>
+  {!compact && <nav className="posts8" aria-labelledby="sosial8">
+   <h3 id="sosial8">Tonton Imtihan Ke-8 di media sosial LCA</h3>
+   <div>{posts.map(([name,url])=><a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Tonton Imtihan Ke-8 di ${name} (tab baru)`}>{name}<span aria-hidden="true">↗</span></a>)}</div>
+  </nav>}</div>
   <dialog ref={modal} aria-label="Foto Imtihan" onClose={()=>expand(false)}>
    <button className="close8" aria-label="Tutup" onClick={()=>modal.current?.close()}>×</button>
    <div className="full8" onTouchStart={e=>{start.current=e.touches[0]!.clientX}} onTouchEnd={e=>{const d=e.changedTouches[0]!.clientX-start.current;if(Math.abs(d)>45)go(idx+(d<0?1:-1))}}>{open&&<img src={image(id,true)} alt={alt}/>}</div>

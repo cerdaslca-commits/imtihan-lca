@@ -1,3 +1,4 @@
+import { photos, image } from './fotoImtihan8'
 // Sejarah Imtihan LCA. Sumber: linimasa Portal LCA, Laporan Depdik 2020–2025, LPJ Haflah Imtihan Ke-7,
 // Proposal & Pamflet Imtihan Ke-8, dan folder dokumentasi IMTIHAN di Google Drive LCA.
 
@@ -115,12 +116,10 @@ export const SEJARAH: Tahun[] = [
     judul: 'Haflah Imtihan Ke-8',
     ke: 'Ke-8',
     tanggal: 'Ahad, 20 Desember 2026',
-    tempat: 'Kantor Cabang 2 LCA Katapang',
+    tempat: 'Kancab LCA 3 Cimahi',
     tema: "Generasi Al-Qur'an Milenial, Generasi Pilihan Handal",
-    ringkas: 'Imtihan Tahsin & Tahfidz kembali digelar. Kali ini Tahfidz Juz 30 terbuka untuk umum, pendaftaran dan penilaian juri berjalan langsung lewat web ini.',
-    media: [{ type: 'img', src: M + 'pamflet-imtihan-8.webp', alt: 'Pamflet Imtihan Ke-8' }],
-    link: { label: 'Daftar sekarang', to: '/daftar' },
-    akanDatang: true,
+    ringkas: 'Santri mengikuti ujian Tahsin dan Tahfidz Juz 30. Seusai ujian, para peserta menerima piagam dan para juara mendapat penghargaan.',
+    media: photos.map(([n, alt]) => ({ type: 'img' as const, src: image(n, true), alt })),
   },
 ]
 

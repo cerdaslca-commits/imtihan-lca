@@ -16,12 +16,15 @@ export default function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const y = useTransform(scrollYProgress, [0, 1], ['0%', '16%'])
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0])
+  const edisi8 = (a?.edisi ?? 8) === 8
   const words = ['Haflah', 'Imtihan', `Ke-${a?.edisi ?? 8}`]
 
   return (
     <section id="top" ref={ref} className="relative isolate flex min-h-[100svh] items-end overflow-hidden" aria-labelledby="hero-title">
       <motion.div style={{ y }} className="absolute inset-0 -z-20">
-        <video src="/media/klip/2025-reg.mp4" poster={heroImage} autoPlay muted loop playsInline className="h-full w-full scale-105 object-cover [filter:saturate(0.85)_brightness(0.72)]" aria-hidden />
+        {edisi8 ? (
+          <img src="/media/imtihan-8/besar/imtihan-02.webp" alt="" loading="lazy" className="h-full w-full object-cover brightness-75" />
+        ) : <video src="/media/klip/2025-reg.mp4" poster={heroImage} autoPlay muted loop playsInline className="h-full w-full scale-105 object-cover [filter:saturate(0.85)_brightness(0.72)]" aria-hidden />}
       </motion.div>
       <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,oklch(12.5%_0.016_168_/_0.6)_0%,oklch(12.5%_0.016_168_/_0.2)_30%,oklch(12.5%_0.016_168_/_0.78)_66%,var(--color-bg)_100%)]" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_0%_100%,oklch(12.5%_0.016_168_/_0.92)_0%,transparent_60%)]" />
@@ -83,8 +86,8 @@ export default function Hero() {
                 <dt className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
                   <MapPin className="h-3.5 w-3.5 text-[var(--color-accent)]" /> Tempat
                 </dt>
-                <dd className="mt-1.5 font-display text-lg font-semibold uppercase tracking-[0.04em]">{a?.tempat ?? '—'}</dd>
-                <dd className="text-sm text-[var(--color-text-secondary)]">Desa Sangkanhurip, Katapang</dd>
+                <dd className="mt-1.5 font-display text-lg font-semibold uppercase tracking-[0.04em]">{edisi8 ? 'Kancab LCA 3 Cimahi' : a?.tempat ?? '—'}</dd>
+                <dd className="text-sm text-[var(--color-text-secondary)]">{edisi8 ? 'Padasuka, Cimahi Tengah' : a?.alamat}</dd>
               </div>
             </dl>
           </div>
